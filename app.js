@@ -369,6 +369,25 @@ if (isAdminMode) {
   });
   document.getElementById("btnPinClear").onclick = () => { pinBuf = ""; updateDots(); };
   document.getElementById("btnPinDel").onclick = () => { pinBuf = pinBuf.slice(0, -1); updateDots(); };
+  
+  document.getElementById("btnShareLinks").onclick = () => {
+    const base = window.location.href.split("/admin.html")[0];
+    document.getElementById("pubUrlBox").value = base + "/";
+    document.getElementById("admUrlBox").value = base + "/admin.html";
+    document.getElementById("linkModal").classList.remove("hidden");
+  };
+  document.getElementById("btnCloseLink").onclick = () => document.getElementById("linkModal").classList.add("hidden");
+  document.getElementById("btnCopyPub").onclick = () => {
+    navigator.clipboard.writeText(document.getElementById("pubUrlBox").value);
+    document.getElementById("btnCopyPub").textContent = "Tersalin!";
+    setTimeout(() => document.getElementById("btnCopyPub").textContent = "Salin", 1500);
+  };
+  document.getElementById("btnCopyAdm").onclick = () => {
+    navigator.clipboard.writeText(document.getElementById("admUrlBox").value);
+    document.getElementById("btnCopyAdm").textContent = "Tersalin!";
+    setTimeout(() => document.getElementById("btnCopyAdm").textContent = "Salin", 1500);
+  };
+
   document.getElementById("btnOpenDrawer").onclick = () => { renderAdminDrawer(); document.getElementById("drawerBackdrop").classList.remove("hidden"); };
   document.getElementById("btnCloseDrawer").onclick = () => document.getElementById("drawerBackdrop").classList.add("hidden");
   document.getElementById("btnCloseScore").onclick = () => document.getElementById("scoreModal").classList.add("hidden");

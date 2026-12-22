@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>Admin Panel • MLBB Bracket</title>
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body data-mode="admin">
   <div class="pin-overlay" id="pinOverlay">
@@ -30,6 +30,7 @@
     </div>
     <div class="toolbar">
       <button id="btnOpenDrawer" class="tool-btn gold">⚙️ Kelola</button>
+      <button id="btnShareLinks" class="tool-btn">🔗 Link</button>
       <button id="btnQuickShuffle" class="tool-btn">🎲 Acak</button>
       <button id="btnFit" class="tool-btn active">📱 Fit</button>
       <button id="btnLandscape" class="tool-btn">🔄 Lanskap</button>
@@ -88,6 +89,23 @@
   </div>
 
   <script src="https://jsdelivr.net"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
+
+  <div class="modal-backdrop hidden" id="linkModal">
+    <div class="score-dialog">
+      <div class="drawer-head"><h3>🔗 BAGIKAN LINK TURNAMEN</h3><button id="btnCloseLink" class="close-btn">✕</button></div>
+      <label class="sec-label">1. Link Publik (Untuk Peserta / Penonton)</label>
+      <div class="add-row" style="margin-bottom:10px;">
+        <input type="text" id="pubUrlBox" class="field-inp" readonly />
+        <button id="btnCopyPub" class="btn-add">Salin</button>
+      </div>
+      <label class="sec-label">2. Link Admin (Khusus Panitia • PIN: 1234)</label>
+      <div class="add-row">
+        <input type="text" id="admUrlBox" class="field-inp" readonly />
+        <button id="btnCopyAdm" class="btn-add">Salin</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
