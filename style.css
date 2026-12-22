@@ -432,3 +432,34 @@ body.forced-landscape .scale-holder {
   transform: rotate(90deg);
   transform-origin: center center;
 }
+
+.canvas-bottom-bar {
+  margin-top: 22px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(212, 180, 117, 0.2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tm-notice {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #f3e5ab;
+  background: rgba(212, 180, 117, 0.12);
+  border: 1px solid rgba(212, 180, 117, 0.35);
+  border-left: 3px solid #e5c687;
+  padding: 6px 10px;
+  border-radius: 5px;
+  max-width: 680px;
+}
+.tm-notice.final-mode {
+  color: #86efac;
+  background: rgba(74, 222, 128, 0.1);
+  border-color: rgba(74, 222, 128, 0.35);
+  border-left-color: #4ade80;
+}
+.canvas-bottom-bar .canvas-footer {
+  margin-top: 0;
+}

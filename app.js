@@ -106,9 +106,23 @@ let activeMatchNode = null;
 
 function renderBracket() {
   const state = loadState();
+  const isFinalBracket = Boolean(state.isFinalBracket);
   document.getElementById("tourneyTitle").textContent = state.title || "KNOCKOUT STAGE";
-  if (!isAdminMode) document.getElementById("tourneySub").textContent = state.subtitle || "MLBB TOURNAMENT";
+  const statusTag = isFinalBracket ? "✅ BRACKET FINAL (HASIL TM)" : "⏳ SEMENTARA (URUTAN DAFTAR)";
+  if (!isAdminMode) {
+    document.getElementById("tourneySub").textContent = `${state.subtitle || "MLBB TOURNAMENT"} • ${statusTag}`;
+  }
   document.getElementById("canvasTitle").textContent = state.title || "KNOCKOUT";
+  const noticeEl = document.getElementById("tmNotice");
+  if (noticeEl) {
+    if (isFinalBracket) {
+      noticeEl.className = "tm-notice final-mode";
+      noticeEl.textContent = "✅ RESMI: Susunan bagan ini adalah BRACKET FINAL hasil pengacakan resmi pada saat Technical Meeting (TM).";
+    } else {
+      noticeEl.className = "tm-notice";
+      noticeEl.textContent = "⚠️ CATATAN: Susunan bagan saat ini masih bersifat SEMENTARA berdasarkan urutan pendaftaran. Bracket Final resmi akan diacak pada saat Technical Meeting (TM).";
+    }
+  }
 
   const stage = document.getElementById("treeStage");
   stage.innerHTML = "";
@@ -412,6 +426,7 @@ function shuffleTeams() {
     const j = Math.floor(Math.random() * (i + 1));
     [st.teams[i], st.teams[j]] = [st.teams[j], st.teams[i]];
   }
+  st.isFinalBracket = true;
   st.results = {};
   saveState(st);
 }
@@ -482,6 +497,7 @@ if (isAdminMode) {
     if (!name) return;
     const st = loadState();
     st.teams.push(name);
+    st.isFinalBracket = false;
     st.results = {};
     inp.value = "";
     saveState(st);
