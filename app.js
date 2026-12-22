@@ -146,8 +146,9 @@ function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
     const nodes = [];
     const directCount = n - (prelimMatches * 2);
 
-    // Bagi BYE simetris di atas & bawah, dan pertandingan penyaringan di tengah
-    const topDirect = prelimMatches >= 2 ? Math.ceil(directCount / 2) : directCount;
+    // Bagi BYE dalam kelipatan pasangan (2, 4, dst.) di atas agar BYE ketemu BYE & Play-in ketemu Play-in!
+    let topDirect = prelimMatches >= 2 ? Math.floor(directCount / 4) * 2 : directCount;
+    if (prelimMatches >= 2 && topDirect === 0 && directCount >= 2) topDirect = 2;
     const playInEnd = topDirect + (prelimMatches * 2);
 
     for (let i = 0; i < topDirect; i++) {
@@ -344,8 +345,8 @@ function renderBracket() {
         const midX = x - 36;
         const targetY = node.yAnchor;
 
-        drawElbow(svg, srcA.xRight, srcA.yAnchor, midX, targetY, x, Boolean(srcA.winner || (srcA.type === "pass" && !/^TIM \d+$/.test(srcA.name))));
-        drawElbow(svg, srcB.xRight, srcB.yAnchor, midX, targetY, x, Boolean(srcB.winner || (srcB.type === "pass" && !/^TIM \d+$/.test(srcB.name))));
+        if (srcA.type !== "pass") drawElbow(svg, srcA.xRight, srcA.yAnchor, midX, targetY, x, Boolean(srcA.winner));
+        if (srcB.type !== "pass") drawElbow(svg, srcB.xRight, srcB.yAnchor, midX, targetY, x, Boolean(srcB.winner));
 
         const pill = document.createElement("div");
         pill.className = "bo-pill";
@@ -813,7 +814,7 @@ renderAll();
 setTimeout(fitToScreen, 150);
 
 
-const APP_VERSION = "41";
+const APP_VERSION = "42";
 async function checkAppUpdate() {
   try {
     const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
