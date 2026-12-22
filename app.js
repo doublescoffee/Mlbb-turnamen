@@ -550,6 +550,38 @@ if (isAdminMode) {
   };
 }
 
+
+let pinchStartDist = 0;
+let pinchStartZoom = 1;
+
+viewportEl.addEventListener("touchstart", (e) => {
+  if (e.touches.length === 2) {
+    e.preventDefault();
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    pinchStartDist = Math.hypot(dx, dy);
+    pinchStartZoom = zoomLevel;
+    isManualZoom = true;
+  }
+}, { passive: false });
+
+viewportEl.addEventListener("touchmove", (e) => {
+  if (e.touches.length === 2 && pinchStartDist > 0) {
+    e.preventDefault();
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const dist = Math.hypot(dx, dy);
+    const nextZoom = +(pinchStartZoom * (dist / pinchStartDist)).toFixed(3);
+    applyZoom(nextZoom);
+  }
+}, { passive: false });
+
+viewportEl.addEventListener("touchend", (e) => {
+  if (e.touches.length < 2) {
+    pinchStartDist = 0;
+  }
+});
+
 window.addEventListener("resize", () => { fitToScreen(); });
 renderAll();
 setTimeout(fitToScreen, 150);
