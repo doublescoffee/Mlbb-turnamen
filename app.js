@@ -16,7 +16,7 @@ let hasRemoteData = false;
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
 const STORAGE_KEY = "mlbb_bracket_clean_v1";
 const PIN_KEY = "mlbb_bracket_pin_v1";
-const APP_VERSION = "58";
+const APP_VERSION = "59";
 
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
@@ -201,35 +201,33 @@ window.focusRound = (roundTarget, smooth = true) => {
   document.querySelectorAll("#roundNavBar .rnav-btn").forEach(b => b.classList.toggle("active", b.dataset.r === String(roundTarget)));
   if (smooth) treeEl.classList.add("smooth-cam");
   else treeEl.classList.remove("smooth-cam");
-
   isManualZoom = false;
-  panX = 0;
-  panY = 0;
 
   if (isLandscapeMode && window.innerWidth <= window.innerHeight) document.body.classList.add("forced-landscape");
   else document.body.classList.remove("forced-landscape");
 
   const fullW = parseFloat(treeEl.style.width) || treeEl.scrollWidth || 820;
   const fullH = parseFloat(treeEl.style.height) || treeEl.scrollHeight || 380;
-  const availW = Math.max(240, viewportEl.clientWidth - 24);
-  const availH = Math.max(180, viewportEl.clientHeight - 20);
+  const viewW = viewportEl.clientWidth || 360;
+  const viewH = viewportEl.clientHeight || 520;
 
   if (roundTarget === "ALL") {
-    const rawFit = Math.min(1, availW / fullW, availH / fullH);
+    const rawFit = Math.min(1, (viewW - 20) / fullW, (viewH - 20) / fullH);
     minFitZoom = Math.max(0.24, +rawFit.toFixed(3));
     zoomLevel = minFitZoom;
+    panX = Math.round((viewW - fullW * zoomLevel) / 2);
+    panY = Math.round((viewH - fullH * zoomLevel) / 2);
     updateTransform();
     return;
   }
 
-  const colWidth = 268;
-  const cardWidth = 196;
+  const colWidth = 268, cardWidth = 196;
   const rIdx = Number(roundTarget);
   const colCenterX = rIdx * colWidth + (cardWidth / 2);
-  const targetScale = Math.min(1.2, Math.max(0.68, Math.min(availW / 240, availH / fullH)));
+  const targetScale = Math.min(1.25, Math.max(0.58, Math.min((viewW - 32) / 230, ((viewH - 24) / fullH) * 1.35)));
   zoomLevel = +targetScale.toFixed(3);
-  panX = (fullW / 2 - colCenterX) * zoomLevel;
-  panY = 0;
+  panX = Math.round((viewW / 2) - (colCenterX * zoomLevel));
+  panY = (fullH * zoomLevel > viewH) ? 14 : Math.round((viewH - fullH * zoomLevel) / 2);
   updateTransform();
 };
 

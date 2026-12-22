@@ -157,3 +157,6 @@ body.forced-landscape .stage-frame {
 .bo-opt, .rnav-btn, .btab, .btn-full, .mini-btn, .btn-add, .close-btn, .fab-admin {
   touch-action: manipulation !important;
 }
+
+.arena-viewport { display: block !important; }
+.tree-stage { position: absolute !important; top: 0 !important; left: 0 !important; transform-origin: 0 0 !important; }
