@@ -16,7 +16,7 @@ let hasRemoteData = false;
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
 const STORAGE_KEY = "mlbb_bracket_clean_v1";
 const PIN_KEY = "mlbb_bracket_pin_v1";
-const APP_VERSION = "57";
+const APP_VERSION = "58";
 
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
@@ -209,23 +209,24 @@ window.focusRound = (roundTarget, smooth = true) => {
   if (isLandscapeMode && window.innerWidth <= window.innerHeight) document.body.classList.add("forced-landscape");
   else document.body.classList.remove("forced-landscape");
 
-  const fullW = treeEl.offsetWidth || treeEl.scrollWidth || 820;
-  const fullH = treeEl.offsetHeight || treeEl.scrollHeight || 380;
-  const availW = Math.max(240, viewportEl.clientWidth - 20);
-  const availH = Math.max(180, viewportEl.clientHeight - 16);
+  const fullW = parseFloat(treeEl.style.width) || treeEl.scrollWidth || 820;
+  const fullH = parseFloat(treeEl.style.height) || treeEl.scrollHeight || 380;
+  const availW = Math.max(240, viewportEl.clientWidth - 24);
+  const availH = Math.max(180, viewportEl.clientHeight - 20);
 
   if (roundTarget === "ALL") {
     const rawFit = Math.min(1, availW / fullW, availH / fullH);
-    minFitZoom = Math.max(0.22, +rawFit.toFixed(3));
+    minFitZoom = Math.max(0.24, +rawFit.toFixed(3));
     zoomLevel = minFitZoom;
     updateTransform();
     return;
   }
 
   const colWidth = 268;
+  const cardWidth = 196;
   const rIdx = Number(roundTarget);
-  const colCenterX = rIdx * colWidth + 98;
-  const targetScale = Math.min(1.25, Math.max(0.75, Math.min(availW / 245, availH / fullH)));
+  const colCenterX = rIdx * colWidth + (cardWidth / 2);
+  const targetScale = Math.min(1.2, Math.max(0.68, Math.min(availW / 240, availH / fullH)));
   zoomLevel = +targetScale.toFixed(3);
   panX = (fullW / 2 - colCenterX) * zoomLevel;
   panY = 0;
@@ -289,7 +290,7 @@ function renderBracket() {
   if (navBar) {
     let navHtml = `<button class="rnav-btn ${activeRoundFocus === "ALL" ? "active" : ""}" data-r="ALL" onclick="window.focusRound('ALL', true)">SEMUA</button>`;
     rounds.forEach((r, idx) => {
-      const rTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(idx, rounds.length, st.teams.length);
+      const rTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(idx, rounds.length, state.teams.length);
       navHtml += `<button class="rnav-btn ${String(activeRoundFocus) === String(idx) ? "active" : ""}" data-r="${idx}" onclick="window.focusRound(${idx}, true)">${rTitle}</button>`;
     });
     navHtml += `<button class="rnav-btn ${String(activeRoundFocus) === String(rounds.length) ? "active" : ""}" data-r="${rounds.length}" onclick="window.focusRound(${rounds.length}, true)">🏆 JUARA</button>`;
