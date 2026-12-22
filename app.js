@@ -771,3 +771,29 @@ viewportEl.addEventListener("touchend", (e) => {
 window.addEventListener("resize", () => { fitToScreen(); });
 renderAll();
 setTimeout(fitToScreen, 150);
+
+
+const APP_VERSION = "29";
+async function checkAppUpdate() {
+  try {
+    const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && data.version && String(data.version) !== APP_VERSION) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("v", data.version);
+      window.location.replace(url.toString());
+    }
+  } catch (e) {}
+}
+setInterval(checkAppUpdate, 15000);
+setTimeout(checkAppUpdate, 2000);
+
+const btnForceRefresh = document.getElementById("btnForceRefresh");
+if (btnForceRefresh) {
+  btnForceRefresh.onclick = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("v", Date.now());
+    window.location.replace(url.toString());
+  };
+}
