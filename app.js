@@ -145,6 +145,8 @@ function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
     const bo = roundFormats[0] || "BO3";
     const nodes = [];
     const directCount = n - (prelimMatches * 2);
+
+    // Bagi BYE simetris di atas & bawah, dan pertandingan penyaringan di tengah
     const topDirect = prelimMatches >= 2 ? Math.ceil(directCount / 2) : directCount;
     const playInEnd = topDirect + (prelimMatches * 2);
 
@@ -152,8 +154,7 @@ function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
       const t = entries[i];
       const passNode = { id: `${idPrefix}r0-pass-${i}`, type: "pass", round: 0, name: t.name, yCenter: t.yCenter, fromA: t };
       nodes.push(passNode);
-      const isReal = !/^TIM \d+$/.test(t.name);
-      currentEntries.push({ type: "matchRef", name: isReal ? t.name : "MENUNGGU", yCenter: t.yCenter, sourceNode: passNode });
+      currentEntries.push({ type: "matchRef", name: t.name, yCenter: t.yCenter, sourceNode: passNode });
     }
 
     for (let i = topDirect; i < playInEnd; i += 2) {
@@ -172,8 +173,7 @@ function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
       const t = entries[i];
       const passNode = { id: `${idPrefix}r0-pass-${i}`, type: "pass", round: 0, name: t.name, yCenter: t.yCenter, fromA: t };
       nodes.push(passNode);
-      const isReal = !/^TIM \d+$/.test(t.name);
-      currentEntries.push({ type: "matchRef", name: isReal ? t.name : "MENUNGGU", yCenter: t.yCenter, sourceNode: passNode });
+      currentEntries.push({ type: "matchRef", name: t.name, yCenter: t.yCenter, sourceNode: passNode });
     }
 
     rounds.push({ index: 0, bo, nodes });
@@ -315,8 +315,8 @@ function renderBracket() {
 
         const w1 = node.winner && node.winner === node.t1;
         const w2 = node.winner && node.winner === node.t2;
-        const isMuted1 = node.t1 === "MENUNGGU" || node.t1.startsWith("JUARA BRACKET");
-        const isMuted2 = node.t2 === "MENUNGGU" || node.t2.startsWith("JUARA BRACKET");
+        const isMuted1 = node.t1 === "MENUNGGU" || /^TIM \d+$/.test(node.t1) || node.t1.startsWith("JUARA BRACKET");
+        const isMuted2 = node.t2 === "MENUNGGU" || /^TIM \d+$/.test(node.t2) || node.t2.startsWith("JUARA BRACKET");
 
         box.innerHTML = `
           <div class="match-label">MATCH ${matchCounter++} • ${roundTitle}</div>
@@ -334,14 +334,8 @@ function renderBracket() {
         node.xRight = x + cardWidth;
         node.yAnchor = node.yCenter - 2;
       } else if (node.type === "pass") {
-        const solo = document.createElement("div");
-        solo.className = "solo-node";
-        solo.style.left = `${x}px`;
-        solo.style.top = `${node.yCenter - 16}px`;
-        solo.innerHTML = `<div class="match-label">POSISI #${node.fromA.seed + seedOffset}</div><div class="solo-card"><span class="team-name">${node.name}</span></div>`;
-        stage.appendChild(solo);
-        node.xRight = x + cardWidth;
-        node.yAnchor = node.yCenter + 6;
+        node.xRight = x;
+        node.yAnchor = node.yCenter - 2;
       }
 
       if (rIdx > 0 && node.type === "match") {
