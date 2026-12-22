@@ -229,53 +229,80 @@ function drawStraight(svg, x1, y, x2, isWin) {
   svg.appendChild(line);
 }
 
-let zoomLevel = 1, isFitMode = true, isLandscapeMode = false;
+let zoomLevel = 1, isLandscapeMode = false;
 const canvasEl = document.getElementById("bracketCanvas");
 const holderEl = document.getElementById("scaleHolder");
 const viewportEl = document.getElementById("viewport");
-const btnFit = document.getElementById("btnFit");
+const btnPortrait = document.getElementById("btnPortrait");
 const btnLandscape = document.getElementById("btnLandscape");
 
 function applyZoom(scale) {
-  zoomLevel = Math.max(0.25, scale);
+  zoomLevel = Math.max(0.25, Math.min(2.0, scale));
   canvasEl.style.transform = `scale(${zoomLevel})`;
-  const w = canvasEl.scrollWidth || 860, h = canvasEl.scrollHeight || 460;
+  const w = canvasEl.scrollWidth || 860;
+  const h = canvasEl.scrollHeight || 460;
   holderEl.style.width = `${Math.round(w * zoomLevel)}px`;
   holderEl.style.height = `${Math.round(h * zoomLevel)}px`;
-  document.getElementById("btnZoomReset").textContent = `${Math.round(zoomLevel * 100)}%`;
-}
-
-function updateScrollLock() {
-  if (isFitMode && !isLandscapeMode) {
-    viewportEl.classList.add("locked-portrait");
-    viewportEl.classList.remove("free-scroll");
-    viewportEl.scrollTo(0, 0);
-  } else {
-    viewportEl.classList.remove("locked-portrait");
-    viewportEl.classList.add("free-scroll");
-  }
+  const lbl = document.getElementById("zoomLabel");
+  if (lbl) lbl.textContent = `${Math.round(zoomLevel * 100)}%`;
 }
 
 function fitToScreen() {
-  isFitMode = true;
-  btnFit.classList.add("active");
   canvasEl.style.transform = "scale(1)";
-  const availW = viewportEl.clientWidth - 24;
   const fullW = canvasEl.scrollWidth || 860;
-  applyZoom(Math.min(1, +(availW / fullW).toFixed(3)));
-  updateScrollLock();
+  const fullH = canvasEl.scrollHeight || 460;
+
+  if (isLandscapeMode) {
+    const isNativeLandscape = window.innerWidth > window.innerHeight;
+    if (isNativeLandscape) {
+      document.body.classList.remove("forced-landscape");
+      const s = Math.min((window.innerWidth - 16) / fullW, (window.innerHeight - 16) / fullH);
+      applyZoom(+s.toFixed(3));
+    } else {
+      document.body.classList.add("forced-landscape");
+      const s = Math.min((window.innerHeight - 16) / fullW, (window.innerWidth - 16) / fullH);
+      applyZoom(+s.toFixed(3));
+    }
+  } else {
+    document.body.classList.remove("forced-landscape");
+    const availW = viewportEl.clientWidth - 20;
+    const availH = viewportEl.clientHeight - 20;
+    const s = Math.min(1, availW / fullW, availH / fullH);
+    applyZoom(+s.toFixed(3));
+  }
 }
 
-btnFit.onclick = fitToScreen;
-btnLandscape.onclick = () => {
-  isLandscapeMode = !isLandscapeMode;
-  btnLandscape.classList.toggle("active", isLandscapeMode);
-  canvasEl.classList.toggle("landscape-16-9", isLandscapeMode);
-  fitToScreen();
-};
-document.getElementById("btnZoomIn").onclick = () => { isFitMode = false; btnFit.classList.remove("active"); updateScrollLock(); applyZoom(Math.min(1.6, +(zoomLevel + 0.12).toFixed(2))); };
-document.getElementById("btnZoomOut").onclick = () => { isFitMode = false; btnFit.classList.remove("active"); applyZoom(Math.max(0.25, +(zoomLevel - 0.12).toFixed(2))); };
-document.getElementById("btnZoomReset").onclick = () => { isFitMode = false; btnFit.classList.remove("active"); updateScrollLock(); applyZoom(1); };
+async function setLandscape(active) {
+  isLandscapeMode = active;
+  if (btnLandscape && btnPortrait) {
+    btnLandscape.className = "btn-full " + (active ? "gold" : "dark-btn");
+    btnPortrait.className = "btn-full " + (!active ? "gold" : "dark-btn");
+  }
+  try {
+    if (active) {
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        await document.documentElement.requestFullscreen().catch(() => {});
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        await screen.orientation.lock("landscape").catch(() => {});
+      }
+    } else {
+      if (screen.orientation && screen.orientation.unlock) {
+        screen.orientation.unlock();
+      }
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen().catch(() => {});
+      }
+    }
+  } catch (e) {}
+  setTimeout(fitToScreen, 100);
+}
+
+if (btnPortrait) btnPortrait.onclick = () => setLandscape(false);
+if (btnLandscape) btnLandscape.onclick = () => setLandscape(true);
+document.getElementById("btnZoomIn").onclick = () => applyZoom(+(zoomLevel + 0.12).toFixed(2));
+document.getElementById("btnZoomOut").onclick = () => applyZoom(+(zoomLevel - 0.12).toFixed(2));
+document.getElementById("btnZoomReset").onclick = fitToScreen;
 
 document.getElementById("btnExportPng").onclick = async () => {
   if (!window.html2canvas) {
@@ -287,10 +314,13 @@ document.getElementById("btnExportPng").onclick = async () => {
     });
   }
   const prev = zoomLevel;
+  const wasForced = document.body.classList.contains("forced-landscape");
+  document.body.classList.remove("forced-landscape");
   canvasEl.style.transform = "scale(1)";
   holderEl.style.width = `${canvasEl.scrollWidth}px`;
   holderEl.style.height = `${canvasEl.scrollHeight}px`;
   const canvas = await window.html2canvas(canvasEl, { backgroundColor: "#071316", scale: 2 });
+  if (wasForced) document.body.classList.add("forced-landscape");
   applyZoom(prev);
   const link = document.createElement("a");
   link.download = "mlbb-bracket.png";
@@ -300,7 +330,7 @@ document.getElementById("btnExportPng").onclick = async () => {
 
 function renderAll() {
   renderBracket();
-  if (isFitMode) fitToScreen();
+  fitToScreen();
   if (isAdminMode) renderAdminDrawer();
 }
 
@@ -372,6 +402,15 @@ function shuffleTeams() {
   saveState(st);
 }
 
+
+document.getElementById("btnOpenDrawer").onclick = () => {
+  if (isAdminMode) renderAdminDrawer();
+  document.getElementById("drawerBackdrop").classList.remove("hidden");
+};
+document.getElementById("btnCloseDrawer").onclick = () => {
+  document.getElementById("drawerBackdrop").classList.add("hidden");
+  setTimeout(fitToScreen, 60);
+};
 if (isAdminMode) {
   let pinBuf = "";
   const pinOverlay = document.getElementById("pinOverlay");
@@ -458,6 +497,6 @@ if (isAdminMode) {
   };
 }
 
-window.addEventListener("resize", () => { if (isFitMode) fitToScreen(); });
+window.addEventListener("resize", () => { fitToScreen(); });
 renderAll();
 setTimeout(fitToScreen, 150);

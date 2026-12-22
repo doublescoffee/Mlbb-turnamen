@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>Admin Panel • MLBB Bracket</title>
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
 <body data-mode="admin">
   <div class="pin-overlay" id="pinOverlay">
@@ -22,23 +22,15 @@
     </div>
   </div>
 
-  <header class="topbar">
+  <header class="topbar clean">
     <div class="brand-wrap">
       <span class="badge-admin">🛡️ ADMIN MODE</span>
       <h1 id="tourneyTitle">KNOCKOUT STAGE</h1>
-      <p id="tourneySub">Ketuk match untuk skor • Buka ⚙️ Admin untuk kelola</p>
-    </div>
-    <div class="toolbar">
-      <button id="btnFit" class="tool-btn active">📱 Fit</button>
-      <button id="btnLandscape" class="tool-btn">🔄 Lanskap</button>
-      <button id="btnZoomOut" class="tool-btn">➖</button>
-      <button id="btnZoomReset" class="tool-btn">100%</button>
-      <button id="btnZoomIn" class="tool-btn">➕</button>
-      <button id="btnExportPng" class="tool-btn gold">📸 PNG</button>
+      <p id="tourneySub">Ketuk kotak match untuk input skor</p>
     </div>
   </header>
 
-  <main class="arena-viewport" id="viewport">
+  <main class="arena-viewport locked-portrait" id="viewport">
     <div class="scale-holder" id="scaleHolder">
       <div class="bracket-canvas" id="bracketCanvas">
         <div class="canvas-header">
@@ -56,16 +48,31 @@
   <div class="modal-backdrop" id="drawerBackdrop">
     <div class="drawer-panel">
       <div class="drawer-head">
-        <h3>⚙️ PANEL KONTROL ADMIN</h3>
+        <h3>⚙️ KOTAK PENGATURAN ADMIN</h3>
         <button id="btnCloseDrawer" class="close-btn" title="Tutup & Lihat Bracket">✕</button>
       </div>
       <div class="drawer-body">
+        <div class="sec-card">
+          <label class="sec-label">Tampilan Layar & Zoom (<span id="zoomLabel">100%</span>)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+            <button id="btnPortrait" class="btn-full gold">📱 Potret</button>
+            <button id="btnLandscape" class="btn-full dark-btn">🔄 Lanskap Miring</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
+            <button id="btnZoomOut" class="btn-full dark-btn">➖ Zoom</button>
+            <button id="btnZoomReset" class="btn-full dark-btn">Fit 100%</button>
+            <button id="btnZoomIn" class="btn-full dark-btn">➕ Zoom</button>
+          </div>
+          <button id="btnExportPng" class="btn-full gold">📸 Simpan Gambar Bagan (PNG)</button>
+        </div>
+
         <div class="sec-card">
           <label class="sec-label">Judul & Subjudul Turnamen</label>
           <input type="text" id="inpTitle" class="field-inp" placeholder="Judul Utama" />
           <input type="text" id="inpSub" class="field-inp" placeholder="Subjudul" />
           <button id="btnSaveInfo" class="btn-full gold">Simpan Judul</button>
         </div>
+
         <div class="sec-card">
           <div class="sec-row">
             <label class="sec-label">Daftar Tim (<span id="teamCount">0</span> Tim)</label>
@@ -77,10 +84,12 @@
           </div>
           <div id="teamListAdmin" class="team-list-admin"></div>
         </div>
+
         <div class="sec-card">
           <label class="sec-label">Format BO per Babak</label>
           <div id="roundBoList" class="round-bo-list"></div>
         </div>
+
         <div class="sec-card">
           <label class="sec-label">Keamanan & Reset</label>
           <div class="add-row">
@@ -105,6 +114,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

@@ -4,26 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>MLBB Knockout Bracket</title>
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=13" />
 </head>
 <body data-mode="public">
-  <header class="topbar">
+  <header class="topbar clean">
     <div class="brand-wrap">
       <span class="badge-live">● LIVE BRACKET</span>
       <h1 id="tourneyTitle">KNOCKOUT STAGE</h1>
       <p id="tourneySub">MLBB TOURNAMENT • ALL MATCH BO3</p>
     </div>
-    <div class="toolbar">
-      <button id="btnFit" class="tool-btn active">📱 Fit</button>
-      <button id="btnLandscape" class="tool-btn">🔄 Lanskap</button>
-      <button id="btnZoomOut" class="tool-btn">➖</button>
-      <button id="btnZoomReset" class="tool-btn">100%</button>
-      <button id="btnZoomIn" class="tool-btn">➕</button>
-      <button id="btnExportPng" class="tool-btn gold">📸 PNG</button>
-    </div>
   </header>
 
-  <main class="arena-viewport" id="viewport">
+  <main class="arena-viewport locked-portrait" id="viewport">
     <div class="scale-holder" id="scaleHolder">
       <div class="bracket-canvas" id="bracketCanvas">
         <div class="canvas-header">
@@ -36,6 +28,38 @@
     </div>
   </main>
 
-  <script src="app.js?v=12"></script>
+  <button id="btnOpenDrawer" class="fab-admin">🎛️ Tampilan</button>
+
+  <div class="modal-backdrop hidden" id="drawerBackdrop">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <h3>🎛️ PENGATURAN TAMPILAN</h3>
+        <button id="btnCloseDrawer" class="close-btn">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="sec-card">
+          <label class="sec-label">Orientasi Layar</label>
+          <div class="bo-opts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button id="btnPortrait" class="btn-full gold">📱 Potret</button>
+            <button id="btnLandscape" class="btn-full dark-btn">🔄 Lanskap Miring</button>
+          </div>
+        </div>
+        <div class="sec-card">
+          <label class="sec-label">Zoom Bracket (<span id="zoomLabel">100%</span>)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            <button id="btnZoomOut" class="btn-full dark-btn">➖ Perkecil</button>
+            <button id="btnZoomReset" class="btn-full dark-btn">100%</button>
+            <button id="btnZoomIn" class="btn-full dark-btn">➕ Perbesar</button>
+          </div>
+        </div>
+        <div class="sec-card">
+          <label class="sec-label">Ekspor Bagan</label>
+          <button id="btnExportPng" class="btn-full gold">📸 Simpan Gambar Bagan (PNG)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=13"></script>
 </body>
 </html>

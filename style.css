@@ -398,3 +398,37 @@ html, body {
   z-index: 50;
   cursor: pointer;
 }
+
+.topbar.clean {
+  justify-content: center;
+  text-align: center;
+  padding: 12px 14px;
+}
+.dark-btn {
+  background: #173036;
+  color: var(--text-light);
+  border: 1px solid rgba(212, 180, 117, 0.35);
+}
+.arena-viewport {
+  overflow: hidden !important;
+  touch-action: pinch-zoom !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 10px !important;
+}
+body.forced-landscape .topbar {
+  display: none !important;
+}
+body.forced-landscape .arena-viewport {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  padding: 0 !important;
+  z-index: 10;
+}
+body.forced-landscape .scale-holder {
+  transform: rotate(90deg);
+  transform-origin: center center;
+}
