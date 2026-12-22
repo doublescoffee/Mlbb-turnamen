@@ -215,11 +215,9 @@ let activeMatchNode = null;
 function renderBracket() {
   const state = loadState();
   const isFinalBracket = Boolean(state.isFinalBracket);
-  document.getElementById("tourneyTitle").textContent = state.title || "KNOCKOUT STAGE";
-  const statusTag = isFinalBracket ? "✅ BRACKET FINAL (HASIL TM)" : "⏳ SEMENTARA (URUTAN DAFTAR)";
-  if (!isAdminMode) {
-    document.getElementById("tourneySub").textContent = `${state.subtitle || "MLBB TOURNAMENT"} • ${statusTag}`;
-  }
+    const statusTag = isFinalBracket ? "✅ BRACKET FINAL (HASIL TM)" : "⏳ SEMENTARA (URUTAN DAFTAR)";
+  const subEl = document.getElementById("tourneySub");
+  if (subEl) subEl.textContent = `${state.subtitle || "MLBB TOURNAMENT"} • ${statusTag}`;
   document.getElementById("canvasTitle").textContent = state.title || "KNOCKOUT";
   const footEl = document.getElementById("canvasFooter");
   if (footEl) footEl.textContent = state.poweredBy || "POWERED BY MLBB BRACKET SYSTEM";
@@ -363,58 +361,41 @@ function drawStraight(svg, x1, y, x2, isWin) {
   svg.appendChild(line);
 }
 
-let zoomLevel = 1, isLandscapeMode = false, isManualZoom = false;
+let zoomLevel = 1, minFitZoom = 0.44, isLandscapeMode = false, isManualZoom = false;
 let panX = 0, panY = 0;
-const canvasEl = document.getElementById("bracketCanvas");
+const frameEl = document.getElementById("bracketCanvas");
+const treeEl = document.getElementById("treeStage");
 const holderEl = document.getElementById("scaleHolder");
 const viewportEl = document.getElementById("viewport");
 const btnPortrait = document.getElementById("btnPortrait");
 const btnLandscape = document.getElementById("btnLandscape");
 
 function updateTransform() {
-  canvasEl.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
+  treeEl.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
   const lbl = document.getElementById("zoomLabel");
   if (lbl) lbl.textContent = `${Math.round(zoomLevel * 100)}%`;
 }
 
 function applyZoom(scale) {
-  zoomLevel = Math.max(0.25, Math.min(2.5, scale));
-  const w = canvasEl.scrollWidth || 860;
-  const h = canvasEl.scrollHeight || 460;
-  holderEl.style.width = `${Math.round(w * zoomLevel)}px`;
-  holderEl.style.height = `${Math.round(h * zoomLevel)}px`;
-  if (!isManualZoom) {
-    panX = 0;
-    panY = 0;
-  }
+  const floorZoom = Math.max(0.44, minFitZoom);
+  zoomLevel = Math.max(floorZoom, Math.min(2.2, scale));
+  if (!isManualZoom) { panX = 0; panY = 0; }
   updateTransform();
 }
 
 function fitToScreen() {
-  panX = 0;
-  panY = 0;
-  canvasEl.style.transform = "translate(0px, 0px) scale(1)";
-  const fullW = canvasEl.scrollWidth || 860;
-  const fullH = canvasEl.scrollHeight || 460;
-
-  if (isLandscapeMode) {
-    const isNativeLandscape = window.innerWidth > window.innerHeight;
-    if (isNativeLandscape) {
-      document.body.classList.remove("forced-landscape");
-      const s = Math.min((window.innerWidth - 16) / fullW, (window.innerHeight - 16) / fullH);
-      applyZoom(+s.toFixed(3));
-    } else {
-      document.body.classList.add("forced-landscape");
-      const s = Math.min((window.innerHeight - 16) / fullW, (window.innerWidth - 16) / fullH);
-      applyZoom(+s.toFixed(3));
-    }
-  } else {
-    document.body.classList.remove("forced-landscape");
-    const availW = viewportEl.clientWidth - 20;
-    const availH = viewportEl.clientHeight - 20;
-    const s = Math.min(1, availW / fullW, availH / fullH);
-    applyZoom(+s.toFixed(3));
-  }
+  panX = 0; panY = 0;
+  treeEl.style.transform = "translate(0px, 0px) scale(1)";
+  const fullW = treeEl.scrollWidth || 820;
+  const fullH = treeEl.scrollHeight || 380;
+  if (isLandscapeMode && window.innerWidth <= window.innerHeight) document.body.classList.add("forced-landscape");
+  else document.body.classList.remove("forced-landscape");
+  const availW = Math.max(260, viewportEl.clientWidth - 16);
+  const availH = Math.max(200, viewportEl.clientHeight - 12);
+  const rawFit = Math.min(1, availW / fullW, availH / fullH);
+  minFitZoom = Math.max(0.44, +rawFit.toFixed(3));
+  zoomLevel = minFitZoom;
+  updateTransform();
 }
 
 async function setLandscape(active) {
@@ -425,19 +406,11 @@ async function setLandscape(active) {
   }
   try {
     if (active) {
-      if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-        await document.documentElement.requestFullscreen().catch(() => {});
-      }
-      if (screen.orientation && screen.orientation.lock) {
-        await screen.orientation.lock("landscape").catch(() => {});
-      }
+      if (document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen().catch(() => {});
+      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape").catch(() => {});
     } else {
-      if (screen.orientation && screen.orientation.unlock) {
-        screen.orientation.unlock();
-      }
-      if (document.fullscreenElement && document.exitFullscreen) {
-        await document.exitFullscreen().catch(() => {});
-      }
+      if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+      if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen().catch(() => {});
     }
   } catch (e) {}
   setTimeout(fitToScreen, 100);
@@ -461,13 +434,11 @@ document.getElementById("btnExportPng").onclick = async () => {
   const prevZ = zoomLevel, prevX = panX, prevY = panY;
   const wasForced = document.body.classList.contains("forced-landscape");
   document.body.classList.remove("forced-landscape");
-  canvasEl.style.transform = "translate(0px, 0px) scale(1)";
-  holderEl.style.width = `${canvasEl.scrollWidth}px`;
-  holderEl.style.height = `${canvasEl.scrollHeight}px`;
-  const canvas = await window.html2canvas(canvasEl, { backgroundColor: "#071316", scale: 2 });
+  treeEl.style.transform = `translate(0px, 0px) scale(${minFitZoom})`;
+  const canvas = await window.html2canvas(frameEl, { backgroundColor: "#071316", scale: 2 });
   if (wasForced) document.body.classList.add("forced-landscape");
   zoomLevel = prevZ; panX = prevX; panY = prevY;
-  applyZoom(prevZ);
+  updateTransform();
   const link = document.createElement("a");
   link.download = "mlbb-bracket.png";
   link.href = canvas.toDataURL("image/png");
@@ -774,7 +745,7 @@ renderAll();
 setTimeout(fitToScreen, 150);
 
 
-const APP_VERSION = "32";
+const APP_VERSION = "33";
 async function checkAppUpdate() {
   try {
     const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

@@ -7,59 +7,54 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>MLBB Knockout Bracket</title>
-  <link id="dynCss" rel="stylesheet" href="style.css?v=32" />
+  <link id="dynCss" rel="stylesheet" href="style.css?v=33" />
 </head>
 <body data-mode="public">
-  <header class="topbar clean">
-    <div class="brand-wrap">
-      <span class="badge-live">● LIVE BRACKET</span>
-      <h1 id="tourneyTitle">KNOCKOUT STAGE</h1>
-      <p id="tourneySub">MLBB TOURNAMENT • ALL MATCH BO3</p>
-    </div>
-  </header>
-
-  <main class="arena-viewport locked-portrait" id="viewport">
-    <div class="scale-holder" id="scaleHolder">
-      <div class="bracket-canvas" id="bracketCanvas">
-        <div class="canvas-header">
-          <div class="canvas-kicker">OFFICIAL TOURNAMENT BRACKET</div>
-          <div class="canvas-title" id="canvasTitle">KNOCKOUT</div>
-        </div>
-        <div class="tree-stage" id="treeStage"></div>
-        <div class="canvas-bottom-bar">
-          <div class="tm-notice" id="tmNotice">⚠️ CATATAN: Susunan bagan saat ini masih bersifat SEMENTARA berdasarkan urutan pendaftaran. Bracket Final resmi akan diacak pada saat Technical Meeting (TM).</div>
-          <div class="canvas-footer" id="canvasFooter">POWERED BY MLBB BRACKET SYSTEM</div>
-        </div>
+  <div class="stage-frame" id="bracketCanvas">
+    <div class="fixed-top-header">
+      <div class="header-row-top">
+        <span class="badge-live">● LIVE BRACKET</span>
+        <span class="sub-inline" id="tourneySub">MLBB TOURNAMENT • ALL MATCH BO3</span>
       </div>
+      <div class="canvas-kicker">OFFICIAL TOURNAMENT BRACKET</div>
+      <div class="canvas-title" id="canvasTitle">KNOCKOUT</div>
     </div>
-  </main>
+
+    <main class="arena-viewport" id="viewport">
+      <div class="scale-holder" id="scaleHolder">
+        <div class="tree-stage" id="treeStage"></div>
+      </div>
+    </main>
+
+    <div class="fixed-bottom-footer">
+      <div class="tm-notice" id="tmNotice">⚠️ CATATAN: Susunan bagan saat ini masih bersifat SEMENTARA berdasarkan urutan pendaftaran. Bracket Final resmi akan diacak pada saat Technical Meeting (TM).</div>
+      <div class="canvas-footer" id="canvasFooter">POWERED BY MLBB BRACKET SYSTEM</div>
+    </div>
+  </div>
 
   <button id="btnOpenDrawer" class="fab-admin">🎛️ Tampilan</button>
 
   <div class="modal-backdrop hidden" id="drawerBackdrop">
     <div class="drawer-panel">
-      <div class="drawer-head">
-        <h3>🎛️ PENGATURAN TAMPILAN</h3>
-        <button id="btnCloseDrawer" class="close-btn">✕</button>
-      </div>
+      <div class="drawer-head"><h3>🎛️ PENGATURAN TAMPILAN</h3><button id="btnCloseDrawer" class="close-btn">✕</button></div>
       <div class="drawer-body">
         <div class="sec-card">
           <label class="sec-label">Orientasi Layar</label>
-          <div class="bo-opts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <button id="btnPortrait" class="btn-full gold">📱 Potret</button>
             <button id="btnLandscape" class="btn-full dark-btn">🔄 Lanskap Miring</button>
           </div>
         </div>
         <div class="sec-card">
-          <label class="sec-label">Zoom Bracket (<span id="zoomLabel">100%</span>)</label>
+          <label class="sec-label">Zoom Bagan (<span id="zoomLabel">100%</span>)</label>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
             <button id="btnZoomOut" class="btn-full dark-btn">➖ Perkecil</button>
-            <button id="btnZoomReset" class="btn-full dark-btn">100%</button>
+            <button id="btnZoomReset" class="btn-full dark-btn">Reset Fit</button>
             <button id="btnZoomIn" class="btn-full dark-btn">➕ Perbesar</button>
           </div>
         </div>
         <div class="sec-card">
-          <label class="sec-label">Ekspor Bagan</label>
+          <label class="sec-label">Ekspor & Update</label>
           <button id="btnExportPng" class="btn-full gold">📸 Simpan Gambar Bagan (PNG)</button>
           <button id="btnForceRefresh" class="btn-full dark-btn" style="margin-top:8px;">🔄 Refresh / Update Sistem</button>
         </div>
@@ -70,16 +65,9 @@
   <script>
     (async function(){
       let v = Date.now();
-      try {
-        const r = await fetch("version.json?t=" + v, { cache: "no-store" });
-        const d = await r.json();
-        if (d && d.version) v = d.version;
-      } catch(e){}
+      try { const r = await fetch("version.json?t=" + v, { cache: "no-store" }); const d = await r.json(); if (d && d.version) v = d.version; } catch(e){}
       document.getElementById("dynCss").href = "style.css?v=" + v;
-      const s = document.createElement("script");
-      s.type = "module";
-      s.src = "app.js?v=" + v;
-      document.body.appendChild(s);
+      const s = document.createElement("script"); s.type = "module"; s.src = "app.js?v=" + v; document.body.appendChild(s);
     })();
   </script>
 </body>
