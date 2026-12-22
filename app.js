@@ -35,41 +35,55 @@ function buildTreeStructure(teams, roundFormats, results) {
 
   let rIndex = 0;
   while (currentEntries.length > 1) {
-    const isOdd = currentEntries.length % 2 === 1;
-    const limit = isOdd ? currentEntries.length - 1 : currentEntries.length;
+    const bo = roundFormats[rIndex] || (currentEntries.length === 2 ? "BO5" : "BO3");
     const nodes = [];
     const nextEntries = [];
-    const bo = roundFormats[rIndex] || (currentEntries.length === 2 ? "BO5" : "BO3");
 
-    for (let i = 0; i < limit; i += 2) {
-      const a = currentEntries[i];
-      const b = currentEntries[i + 1];
-      const id = `r${rIndex}-m${i / 2}`;
-      const res = results[id] || { s1: null, s2: null };
-      const yCenter = (a.yCenter + b.yCenter) / 2;
-
-      let winner = null;
-      if (res.s1 !== null && res.s2 !== null && res.s1 !== res.s2) {
-        winner = res.s1 > res.s2 ? a.name : b.name;
+    if (currentEntries.length % 2 === 1 && currentEntries.length >= 3) {
+      // Pasangkan semua di atas secara normal kecuali 3 terbawah
+      const normalLimit = currentEntries.length - 3;
+      for (let i = 0; i < normalLimit; i += 2) {
+        const a = currentEntries[i];
+        const b = currentEntries[i + 1];
+        const id = `r${rIndex}-m${nodes.length}`;
+        const res = results[id] || { s1: null, s2: null };
+        const yCenter = (a.yCenter + b.yCenter) / 2;
+        const winner = (res.s1 !== null && res.s2 !== null && res.s1 !== res.s2) ? (res.s1 > res.s2 ? a.name : b.name) : null;
+        const node = { id, type: "match", round: rIndex, bo, t1: a.name || "TBD", t2: b.name || "TBD", s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b };
+        nodes.push(node);
+        nextEntries.push({ type: "matchRef", name: winner || "TBD", yCenter, sourceNode: node });
       }
 
-      const node = {
-        id, type: "match", round: rIndex, bo,
-        t1: a.name || "TBD", t2: b.name || "TBD",
-        s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b
-      };
-      nodes.push(node);
-      nextEntries.push({ type: "matchRef", name: winner || "TBD", yCenter, sourceNode: node });
-    }
+      // 3 terbawah: 2 bertanding dulu di ronde ini, 1 paling bawah menunggu pemenang keduanya di ronde berikutnya
+      const preA = currentEntries[currentEntries.length - 3];
+      const preB = currentEntries[currentEntries.length - 2];
+      const byeTeam = currentEntries[currentEntries.length - 1];
 
-    if (isOdd) {
-      const last = currentEntries[currentEntries.length - 1];
-      const passNode = {
-        id: `r${rIndex}-pass`, type: "pass", round: rIndex,
-        name: last.name || "TBD", yCenter: last.yCenter, fromA: last
-      };
+      const preId = `r${rIndex}-m${nodes.length}`;
+      const preRes = results[preId] || { s1: null, s2: null };
+      const preY = (preA.yCenter + preB.yCenter) / 2;
+      const preWin = (preRes.s1 !== null && preRes.s2 !== null && preRes.s1 !== preRes.s2) ? (preRes.s1 > preRes.s2 ? preA.name : preB.name) : null;
+
+      const preNode = { id: preId, type: "match", round: rIndex, bo, t1: preA.name || "TBD", t2: preB.name || "TBD", s1: preRes.s1, s2: preRes.s2, winner: preWin, yCenter: preY, fromA: preA, fromB: preB };
+      nodes.push(preNode);
+
+      const passNode = { id: `r${rIndex}-pass`, type: "pass", round: rIndex, name: byeTeam.name || "TBD", yCenter: byeTeam.yCenter, fromA: byeTeam };
       nodes.push(passNode);
-      nextEntries.push({ type: "matchRef", name: last.name || "TBD", yCenter: last.yCenter, sourceNode: passNode });
+
+      nextEntries.push({ type: "matchRef", name: preWin || "TBD", yCenter: preY, sourceNode: preNode });
+      nextEntries.push({ type: "matchRef", name: byeTeam.name || "TBD", yCenter: byeTeam.yCenter, sourceNode: passNode });
+    } else {
+      for (let i = 0; i < currentEntries.length; i += 2) {
+        const a = currentEntries[i];
+        const b = currentEntries[i + 1];
+        const id = `r${rIndex}-m${nodes.length}`;
+        const res = results[id] || { s1: null, s2: null };
+        const yCenter = (a.yCenter + b.yCenter) / 2;
+        const winner = (res.s1 !== null && res.s2 !== null && res.s1 !== res.s2) ? (res.s1 > res.s2 ? a.name : b.name) : null;
+        const node = { id, type: "match", round: rIndex, bo, t1: a.name || "TBD", t2: b.name || "TBD", s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b };
+        nodes.push(node);
+        nextEntries.push({ type: "matchRef", name: winner || "TBD", yCenter, sourceNode: node });
+      }
     }
 
     rounds.push({ index: rIndex, bo, nodes });
