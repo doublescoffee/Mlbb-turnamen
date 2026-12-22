@@ -61,8 +61,20 @@ function loadState() {
 
 function saveState(st) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
-  set(stateRef, st).catch(() => {});
   renderAll();
+  set(stateRef, st).then(() => {
+    const sub = document.getElementById("tourneySub");
+    if (sub && isAdminMode) {
+      sub.textContent = "✅ Tersinkron ke Publik (Live)";
+      sub.style.color = "#4ade80";
+      setTimeout(() => {
+        sub.textContent = "Ketuk kotak match untuk input skor";
+        sub.style.color = "";
+      }, 1500);
+    }
+  }).catch((err) => {
+    alert("Gagal sinkron ke server: " + err.message);
+  });
 }
 
 function getPin() {
