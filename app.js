@@ -1,5 +1,5 @@
-import { initializeApp } from "https://gstatic.com";
-import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { initializeApp } from "https://https://gstatic.com";
+import { getDatabase, ref, set, onValue } from "https://https://gstatic.com";
 
 const fbApp = initializeApp({
   apiKey: "AIzaSyB6NuhiIuN3xIYAkcPA3t9TkdipcPgbGLw",
