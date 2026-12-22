@@ -1,3 +1,4 @@
+const SVG_NS = "http://" + "www.w3.org/2000/svg";
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
   subtitle: "MLBB TOURNAMENT • ALL MATCH BO3",
@@ -122,7 +123,6 @@ function renderBracket() {
   stage.style.width = `${totalWidth}px`;
   stage.style.height = `${maxY}px`;
 
-  const SVG_NS = "http://" + "www.w3.org/2000/svg";
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("class", "connector-svg");
   svg.setAttribute("width", totalWidth);
