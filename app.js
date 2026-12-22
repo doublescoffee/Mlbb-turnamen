@@ -16,7 +16,7 @@ let hasRemoteData = false;
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
 const STORAGE_KEY = "mlbb_bracket_clean_v1";
 const PIN_KEY = "mlbb_bracket_pin_v1";
-const APP_VERSION = "55";
+const APP_VERSION = "56";
 
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
@@ -136,7 +136,7 @@ function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
   }
 
   while (currentEntries.length > 1) {
-    const bo = roundFormats[rIndex] || (currentEntries.length === 2 ? "BO5" : "BO3");
+    const bo = roundFormats[String(rIndex)] || (currentEntries.length === 2 ? "BO5" : "BO3");
     const nodes = [];
     const nextEntries = [];
 
@@ -577,7 +577,18 @@ function renderAdminDrawer() {
       const b = document.createElement("button");
       b.className = "bo-opt" + (r.bo === fmt ? " active" : "");
       b.textContent = fmt;
-      b.onclick = () => { const next = loadState(); next.roundFormats[idx] = fmt; next.results = {}; saveState(next); };
+      b.onclick = (e) => {
+        e.preventDefault();
+        const next = loadState();
+        if (Array.isArray(next.roundFormats)) {
+          const obj = {};
+          next.roundFormats.forEach((v, k) => { if (v) obj[String(k)] = v; });
+          next.roundFormats = obj;
+        }
+        next.roundFormats[String(idx)] = fmt;
+        next.results = {};
+        saveState(next);
+      };
       opts.appendChild(b);
     });
     row.appendChild(opts); boList.appendChild(row);
