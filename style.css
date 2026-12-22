@@ -252,3 +252,30 @@ body {
   text-align: right;
   font-weight: 700;
 }
+
+body {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.tool-btn.active {
+  border-color: var(--gold-border);
+  color: var(--gold-light);
+  background: rgba(212, 180, 117, 0.18);
+}
+.arena-viewport {
+  padding: 12px;
+  justify-content: center;
+  overflow: auto;
+}
+.scale-holder {
+  position: relative;
+  transform-origin: top left;
+}
+.connector-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 3;
+}
