@@ -774,7 +774,7 @@ renderAll();
 setTimeout(fitToScreen, 150);
 
 
-const APP_VERSION = "30";
+const APP_VERSION = "31";
 async function checkAppUpdate() {
   try {
     const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
