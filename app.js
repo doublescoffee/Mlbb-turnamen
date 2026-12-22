@@ -16,7 +16,7 @@ let hasRemoteData = false;
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
 const STORAGE_KEY = "mlbb_bracket_clean_v1";
 const PIN_KEY = "mlbb_bracket_pin_v1";
-const APP_VERSION = "52";
+const APP_VERSION = "53";
 
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
@@ -226,8 +226,11 @@ window.focusRound = (roundTarget, smooth = true) => {
   // Fokus kamera ke kolom babak tertentu dengan ukuran besar & pas layar
   const colWidth = 268;
   const rIdx = Number(roundTarget);
-  const colCenterX = rIdx * colWidth + 115;
-  const targetScale = Math.min(1.35, Math.max(0.65, Math.min(availW / 270, availH / fullH)));
+  const isChampTarget = rIdx >= totalRoundsCache;
+  const colCenterX = isChampTarget ? (rIdx * colWidth + 98) : (rIdx * colWidth + 115);
+  const targetScale = isChampTarget
+    ? Math.min(1.35, Math.max(0.95, availW / 260))
+    : Math.min(1.35, Math.max(0.65, Math.min(availW / 270, availH / fullH)));
   zoomLevel = +targetScale.toFixed(3);
   panX = (fullW / 2 - colCenterX) * zoomLevel;
   panY = 0;
