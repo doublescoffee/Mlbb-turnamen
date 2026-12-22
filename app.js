@@ -375,6 +375,7 @@ function shuffleTeams() {
 if (isAdminMode) {
   let pinBuf = "";
   const pinOverlay = document.getElementById("pinOverlay");
+  const drawerBackdrop = document.getElementById("drawerBackdrop");
   const dots = document.querySelectorAll("#pinDots span");
   const updateDots = () => dots.forEach((d, i) => d.classList.toggle("filled", i < pinBuf.length));
 
@@ -385,6 +386,8 @@ if (isAdminMode) {
     if (pinBuf.length === 4) {
       if (pinBuf === getPin()) {
         pinOverlay.classList.add("hidden");
+        renderAdminDrawer();
+        drawerBackdrop.classList.remove("hidden");
         setTimeout(fitToScreen, 60);
       } else {
         const hint = document.getElementById("pinHint");
@@ -405,45 +408,52 @@ if (isAdminMode) {
   document.getElementById("btnPinClear").onclick = () => { pinBuf = ""; updateDots(); };
   document.getElementById("btnPinDel").onclick = () => { pinBuf = pinBuf.slice(0, -1); updateDots(); };
 
-  document.getElementById("btnShareLinks").onclick = () => {
-    const base = window.location.href.split("/admin.html")[0];
-    document.getElementById("pubUrlBox").value = base + "/";
-    document.getElementById("admUrlBox").value = base + "/admin.html";
-    document.getElementById("linkModal").classList.remove("hidden");
+  document.getElementById("btnOpenDrawer").onclick = () => {
+    renderAdminDrawer();
+    drawerBackdrop.classList.remove("hidden");
   };
-  document.getElementById("btnCloseLink").onclick = () => document.getElementById("linkModal").classList.add("hidden");
-  document.getElementById("btnCopyPub").onclick = () => {
-    navigator.clipboard.writeText(document.getElementById("pubUrlBox").value);
-    document.getElementById("btnCopyPub").textContent = "Tersalin!";
-    setTimeout(() => document.getElementById("btnCopyPub").textContent = "Salin", 1500);
+  document.getElementById("btnCloseDrawer").onclick = () => {
+    drawerBackdrop.classList.add("hidden");
+    setTimeout(fitToScreen, 50);
   };
-  document.getElementById("btnCopyAdm").onclick = () => {
-    navigator.clipboard.writeText(document.getElementById("admUrlBox").value);
-    document.getElementById("btnCopyAdm").textContent = "Tersalin!";
-    setTimeout(() => document.getElementById("btnCopyAdm").textContent = "Salin", 1500);
-  };
-
-  document.getElementById("btnOpenDrawer").onclick = () => { renderAdminDrawer(); document.getElementById("drawerBackdrop").classList.remove("hidden"); };
-  document.getElementById("btnCloseDrawer").onclick = () => document.getElementById("drawerBackdrop").classList.add("hidden");
   document.getElementById("btnCloseScore").onclick = () => document.getElementById("scoreModal").classList.add("hidden");
-  document.getElementById("btnSaveInfo").onclick = () => { const st = loadState(); st.title = document.getElementById("inpTitle").value.trim() || "KNOCKOUT"; st.subtitle = document.getElementById("inpSub").value.trim() || "MLBB TOURNAMENT"; saveState(st); };
+  document.getElementById("btnSaveInfo").onclick = () => {
+    const st = loadState();
+    st.title = document.getElementById("inpTitle").value.trim() || "KNOCKOUT";
+    st.subtitle = document.getElementById("inpSub").value.trim() || "MLBB TOURNAMENT";
+    saveState(st);
+  };
   document.getElementById("btnAddTeam").onclick = () => {
     const inp = document.getElementById("inpNewTeam");
     const name = inp.value.trim().toUpperCase();
     if (!name) return;
-    const st = loadState(); st.teams.push(name); st.results = {}; inp.value = ""; saveState(st);
+    const st = loadState();
+    st.teams.push(name);
+    st.results = {};
+    inp.value = "";
+    saveState(st);
   };
-  document.getElementById("btnQuickShuffle").onclick = shuffleTeams;
   document.getElementById("btnShuffleDrawer").onclick = shuffleTeams;
   document.getElementById("btnSavePin").onclick = () => {
     const np = document.getElementById("inpNewPin").value.trim();
-    if (/^\d{4}$/.test(np)) { localStorage.setItem(PIN_KEY, np); document.getElementById("inpNewPin").value = ""; alert("PIN berhasil diubah!"); }
-    else alert("PIN harus 4 digit angka.");
+    if (/^\d{4}$/.test(np)) {
+      localStorage.setItem(PIN_KEY, np);
+      document.getElementById("inpNewPin").value = "";
+      alert("PIN berhasil diubah!");
+    } else {
+      alert("PIN harus 4 digit angka.");
+    }
   };
-  document.getElementById("btnResetScores").onclick = () => { const st = loadState(); st.results = {}; saveState(st); };
+  document.getElementById("btnResetScores").onclick = () => {
+    const st = loadState();
+    st.results = {};
+    saveState(st);
+  };
   document.getElementById("btnClearMatchScore").onclick = () => {
     if (!activeMatchNode) return;
-    const st = loadState(); delete st.results[activeMatchNode.id]; saveState(st);
+    const st = loadState();
+    delete st.results[activeMatchNode.id];
+    saveState(st);
     document.getElementById("scoreModal").classList.add("hidden");
   };
 }

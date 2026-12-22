@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>Admin Panel • MLBB Bracket</title>
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body data-mode="admin">
   <div class="pin-overlay" id="pinOverlay">
@@ -24,20 +24,17 @@
 
   <header class="topbar">
     <div class="brand-wrap">
-      <span class="badge-admin">🛡️ ADMIN PANEL</span>
+      <span class="badge-admin">🛡️ ADMIN MODE</span>
       <h1 id="tourneyTitle">KNOCKOUT STAGE</h1>
-      <p id="tourneySub">Ketuk kotak match untuk input skor</p>
+      <p id="tourneySub">Ketuk match untuk skor • Buka ⚙️ Admin untuk kelola</p>
     </div>
     <div class="toolbar">
-      <button id="btnOpenDrawer" class="tool-btn gold">⚙️ Kelola</button>
-      <button id="btnShareLinks" class="tool-btn">🔗 Link</button>
-      <button id="btnQuickShuffle" class="tool-btn">🎲 Acak</button>
       <button id="btnFit" class="tool-btn active">📱 Fit</button>
       <button id="btnLandscape" class="tool-btn">🔄 Lanskap</button>
       <button id="btnZoomOut" class="tool-btn">➖</button>
       <button id="btnZoomReset" class="tool-btn">100%</button>
       <button id="btnZoomIn" class="tool-btn">➕</button>
-      <button id="btnExportPng" class="tool-btn">📸 PNG</button>
+      <button id="btnExportPng" class="tool-btn gold">📸 PNG</button>
     </div>
   </header>
 
@@ -54,9 +51,14 @@
     </div>
   </main>
 
-  <div class="modal-backdrop hidden" id="drawerBackdrop">
+  <button id="btnOpenDrawer" class="fab-admin">⚙️ Admin</button>
+
+  <div class="modal-backdrop" id="drawerBackdrop">
     <div class="drawer-panel">
-      <div class="drawer-head"><h3>⚙️ KELOLA TURNAMEN</h3><button id="btnCloseDrawer" class="close-btn">✕</button></div>
+      <div class="drawer-head">
+        <h3>⚙️ PANEL KONTROL ADMIN</h3>
+        <button id="btnCloseDrawer" class="close-btn" title="Tutup & Lihat Bracket">✕</button>
+      </div>
       <div class="drawer-body">
         <div class="sec-card">
           <label class="sec-label">Judul & Subjudul Turnamen</label>
@@ -65,15 +67,27 @@
           <button id="btnSaveInfo" class="btn-full gold">Simpan Judul</button>
         </div>
         <div class="sec-card">
-          <div class="sec-row"><label class="sec-label">Daftar Tim (<span id="teamCount">0</span> Tim)</label><button id="btnShuffleDrawer" class="mini-btn gold">🎲 Acak</button></div>
-          <div class="add-row"><input type="text" id="inpNewTeam" class="field-inp" placeholder="Nama tim baru..." /><button id="btnAddTeam" class="btn-add">+ Tambah</button></div>
+          <div class="sec-row">
+            <label class="sec-label">Daftar Tim (<span id="teamCount">0</span> Tim)</label>
+            <button id="btnShuffleDrawer" class="mini-btn gold">🎲 Acak Pertemuan</button>
+          </div>
+          <div class="add-row">
+            <input type="text" id="inpNewTeam" class="field-inp" placeholder="Nama tim baru..." />
+            <button id="btnAddTeam" class="btn-add">+ Tambah</button>
+          </div>
           <div id="teamListAdmin" class="team-list-admin"></div>
         </div>
-        <div class="sec-card"><label class="sec-label">Format BO per Babak</label><div id="roundBoList" class="round-bo-list"></div></div>
+        <div class="sec-card">
+          <label class="sec-label">Format BO per Babak</label>
+          <div id="roundBoList" class="round-bo-list"></div>
+        </div>
         <div class="sec-card">
           <label class="sec-label">Keamanan & Reset</label>
-          <div class="add-row"><input type="password" inputmode="numeric" maxlength="4" id="inpNewPin" class="field-inp" placeholder="PIN Baru (4 digit)" /><button id="btnSavePin" class="btn-add">Ubah PIN</button></div>
-          <button id="btnResetScores" class="btn-full danger">Reset Semua Skor Match</button>
+          <div class="add-row">
+            <input type="password" inputmode="numeric" maxlength="4" id="inpNewPin" class="field-inp" placeholder="PIN Baru (4 digit)" />
+            <button id="btnSavePin" class="btn-add">Ubah PIN</button>
+          </div>
+          <button id="btnResetScores" class="btn-full danger" style="margin-top:8px;">Reset Semua Skor Match</button>
         </div>
       </div>
     </div>
@@ -81,30 +95,16 @@
 
   <div class="modal-backdrop hidden" id="scoreModal">
     <div class="score-dialog">
-      <div class="drawer-head"><h3 id="scoreModalTitle">INPUT SKOR</h3><button id="btnCloseScore" class="close-btn">✕</button></div>
+      <div class="drawer-head">
+        <h3 id="scoreModalTitle">INPUT SKOR</h3>
+        <button id="btnCloseScore" class="close-btn">✕</button>
+      </div>
       <div class="score-teams" id="scoreTeamsLabel">TIM A vs TIM B</div>
       <div class="score-grid" id="scoreButtons"></div>
       <button id="btnClearMatchScore" class="btn-full danger" style="margin-top:10px;">Kosongkan Skor Match Ini</button>
     </div>
   </div>
 
-  <script src="app.js?v=11"></script>
-
-  <div class="modal-backdrop hidden" id="linkModal">
-    <div class="score-dialog">
-      <div class="drawer-head"><h3>🔗 BAGIKAN LINK TURNAMEN</h3><button id="btnCloseLink" class="close-btn">✕</button></div>
-      <label class="sec-label">1. Link Publik (Untuk Peserta / Penonton)</label>
-      <div class="add-row" style="margin-bottom:10px;">
-        <input type="text" id="pubUrlBox" class="field-inp" readonly />
-        <button id="btnCopyPub" class="btn-add">Salin</button>
-      </div>
-      <label class="sec-label">2. Link Admin (Khusus Panitia • PIN: 1234)</label>
-      <div class="add-row">
-        <input type="text" id="admUrlBox" class="field-inp" readonly />
-        <button id="btnCopyAdm" class="btn-add">Salin</button>
-      </div>
-    </div>
-  </div>
-
+  <script src="app.js?v=12"></script>
 </body>
 </html>
