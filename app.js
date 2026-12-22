@@ -813,13 +813,13 @@ renderAll();
 setTimeout(fitToScreen, 150);
 
 
-const APP_VERSION = "37";
+const APP_VERSION = "41";
 async function checkAppUpdate() {
   try {
     const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
-    if (data && data.version && String(data.version) !== APP_VERSION) {
+    if (data && data.version && Number(data.version) > Number(APP_VERSION)) {
       const url = new URL(window.location.href);
       url.searchParams.set("v", data.version);
       window.location.replace(url.toString());
