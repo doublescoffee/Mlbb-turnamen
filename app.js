@@ -16,7 +16,7 @@ let hasRemoteData = false;
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
 const STORAGE_KEY = "mlbb_bracket_clean_v1";
 const PIN_KEY = "mlbb_bracket_pin_v1";
-const APP_VERSION = "56";
+const APP_VERSION = "57";
 
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
@@ -105,7 +105,7 @@ function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
   let matchSeq = 1;
 
   if (prelimMatches > 0) {
-    const bo = roundFormats[0] || "BO3";
+    const bo = roundFormats["r_0"] || roundFormats[0] || "BO3";
     const nodes = [];
     const playInCount = prelimMatches * 2;
 
@@ -136,7 +136,7 @@ function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
   }
 
   while (currentEntries.length > 1) {
-    const bo = roundFormats[String(rIndex)] || (currentEntries.length === 2 ? "BO5" : "BO3");
+    const bo = roundFormats[`r_${rIndex}`] || roundFormats[String(rIndex)] || (currentEntries.length === 2 ? "BO5" : "BO3");
     const nodes = [];
     const nextEntries = [];
 
@@ -203,13 +203,14 @@ window.focusRound = (roundTarget, smooth = true) => {
   else treeEl.classList.remove("smooth-cam");
 
   isManualZoom = false;
-  panX = 0; panY = 0;
-  const fullW = treeEl.scrollWidth || 820;
-  const fullH = treeEl.scrollHeight || 380;
+  panX = 0;
+  panY = 0;
 
   if (isLandscapeMode && window.innerWidth <= window.innerHeight) document.body.classList.add("forced-landscape");
   else document.body.classList.remove("forced-landscape");
 
+  const fullW = treeEl.offsetWidth || treeEl.scrollWidth || 820;
+  const fullH = treeEl.offsetHeight || treeEl.scrollHeight || 380;
   const availW = Math.max(240, viewportEl.clientWidth - 20);
   const availH = Math.max(180, viewportEl.clientHeight - 16);
 
@@ -217,20 +218,14 @@ window.focusRound = (roundTarget, smooth = true) => {
     const rawFit = Math.min(1, availW / fullW, availH / fullH);
     minFitZoom = Math.max(0.22, +rawFit.toFixed(3));
     zoomLevel = minFitZoom;
-    panX = 0;
-    panY = 0;
     updateTransform();
     return;
   }
 
-  // Fokus kamera ke kolom babak tertentu dengan ukuran besar & pas layar
   const colWidth = 268;
   const rIdx = Number(roundTarget);
-  const isChampTarget = rIdx >= totalRoundsCache;
-  const colCenterX = isChampTarget ? (rIdx * colWidth + 98) : (rIdx * colWidth + 115);
-  const targetScale = isChampTarget
-    ? Math.min(1.35, Math.max(0.95, availW / 260))
-    : Math.min(1.35, Math.max(0.65, Math.min(availW / 270, availH / fullH)));
+  const colCenterX = rIdx * colWidth + 98;
+  const targetScale = Math.min(1.25, Math.max(0.75, Math.min(availW / 245, availH / fullH)));
   zoomLevel = +targetScale.toFixed(3);
   panX = (fullW / 2 - colCenterX) * zoomLevel;
   panY = 0;
@@ -579,13 +574,10 @@ function renderAdminDrawer() {
       b.textContent = fmt;
       b.onclick = (e) => {
         e.preventDefault();
+        e.stopPropagation();
         const next = loadState();
-        if (Array.isArray(next.roundFormats)) {
-          const obj = {};
-          next.roundFormats.forEach((v, k) => { if (v) obj[String(k)] = v; });
-          next.roundFormats = obj;
-        }
-        next.roundFormats[String(idx)] = fmt;
+        if (!next.roundFormats || Array.isArray(next.roundFormats)) next.roundFormats = {};
+        next.roundFormats[`r_${idx}`] = fmt;
         next.results = {};
         saveState(next);
       };
