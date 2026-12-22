@@ -41,6 +41,7 @@
       </div>
       <div class="canvas-kicker">OFFICIAL TOURNAMENT BRACKET</div>
       <div class="canvas-title" id="canvasTitle">KNOCKOUT</div>
+      <div class="bracket-tabs hidden" id="bracketTabs"><button class="btab active" data-tab="A" onclick="window.switchBracketTab && window.switchBracketTab('A')">BRACKET A</button><button class="btab" data-tab="B" onclick="window.switchBracketTab && window.switchBracketTab('B')">BRACKET B</button><button class="btab" data-tab="FINAL" onclick="window.switchBracketTab && window.switchBracketTab('FINAL')">🏆 GRAND FINAL</button></div>
     </div>
 
     <main class="arena-viewport" id="viewport">
@@ -91,7 +92,7 @@
         </div>
 
         <div class="sec-card">
-          <div class="sec-row"><label class="sec-label">2. Penempatan Slot Bracket (Isi Sendiri)</label><button id="btnClearSlots" class="mini-btn danger-mini">Reset Slot</button></div>
+          <label class="sec-label">Mode Skema Turnamen</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;"><button id="btnModeSingle" class="btn-full gold">1 Bracket Full</button><button id="btnModeSplit" class="btn-full dark-btn">2 Bracket (A & B)</button></div><div class="sec-row"><label class="sec-label">2. Isi Slot Bracket</label><div style="display:flex;gap:5px;"><button id="btnAutoShuffle" class="mini-btn gold">🎲 Acak Otomatis</button><button id="btnClearSlots" class="mini-btn danger-mini">Reset</button></div></div>
           <p class="mini-hint">Pilih tim untuk mengisi masing-masing posisi bracket:</p>
           <div id="slotAssignList" class="team-list-admin"></div>
         </div>
@@ -124,5 +125,6 @@
       const s = document.createElement("script"); s.type = "module"; s.src = "app.js?v=" + v; document.body.appendChild(s);
     })();
   </script>
+<div class="modal-backdrop hidden" id="shuffleOverlay"><div class="pin-box" style="max-width:330px;"><div class="pin-kicker">UNDIAN RESMI BRACKET</div><h2 style="margin-bottom:8px;">MENGACAK TIM...</h2><div id="shuffleSpinnerText" style="background:#081417;border:1.5px solid #e5c687;border-radius:8px;padding:14px;font-size:16px;font-weight:900;color:#f3e5ab;letter-spacing:1px;margin-bottom:10px;">⏳ MEMUAT...</div><p id="shuffleProgressText" style="margin:0;">Menyiapkan urutan slot dari atas ke bawah</p></div></div>
 </body>
 </html>

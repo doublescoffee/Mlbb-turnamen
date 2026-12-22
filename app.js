@@ -125,7 +125,7 @@ onValue(pinRef, (snap) => {
   }
 });
 
-function buildTreeStructure(teams, roundFormats, results) {
+function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
   const rounds = [];
   const n = teams.length;
   const entries = teams.map((name, idx) => ({
@@ -134,7 +134,6 @@ function buildTreeStructure(teams, roundFormats, results) {
 
   if (n < 2) return { rounds: [], champion: null };
 
-  // Hitung pangkat 2 terbesar <= n (misal: 5->4, 9->8, 10->8, 12->8)
   let targetPow2 = 2;
   while (targetPow2 * 2 <= n) targetPow2 *= 2;
   const prelimMatches = n - targetPow2;
@@ -146,27 +145,35 @@ function buildTreeStructure(teams, roundFormats, results) {
     const bo = roundFormats[0] || "BO3";
     const nodes = [];
     const directCount = n - (prelimMatches * 2);
+    const topDirect = prelimMatches >= 2 ? Math.ceil(directCount / 2) : directCount;
+    const playInEnd = topDirect + (prelimMatches * 2);
 
-    // Tim teratas mendapat garis lurus rapi ke babak utama
-    for (let i = 0; i < directCount; i++) {
+    for (let i = 0; i < topDirect; i++) {
       const t = entries[i];
-      const passNode = { id: `r0-pass-${i}`, type: "pass", round: 0, name: t.name, yCenter: t.yCenter, fromA: t };
+      const passNode = { id: `${idPrefix}r0-pass-${i}`, type: "pass", round: 0, name: t.name, yCenter: t.yCenter, fromA: t };
       nodes.push(passNode);
-      const isRealTeam = !/^TIM \d+$/.test(t.name);
-      currentEntries.push({ type: "matchRef", name: isRealTeam ? t.name : "MENUNGGU", yCenter: t.yCenter, sourceNode: passNode });
+      const isReal = !/^TIM \d+$/.test(t.name);
+      currentEntries.push({ type: "matchRef", name: isReal ? t.name : "MENUNGGU", yCenter: t.yCenter, sourceNode: passNode });
     }
 
-    // Tim-tim terbawah bertanding di babak penyaringan agar sisa peserta pas kelipatan 2
-    for (let i = directCount; i < n; i += 2) {
+    for (let i = topDirect; i < playInEnd; i += 2) {
       const a = entries[i];
       const b = entries[i + 1];
-      const id = `r0-m${nodes.filter(x => x.type === "match").length}`;
+      const id = `${idPrefix}r0-m${nodes.filter(x => x.type === "match").length}`;
       const res = results[id] || { s1: null, s2: null };
       const yCenter = (a.yCenter + b.yCenter) / 2;
       const winner = (res.s1 !== null && res.s2 !== null && res.s1 !== res.s2) ? (res.s1 > res.s2 ? a.name : b.name) : null;
       const node = { id, type: "match", round: 0, bo, t1: a.name, t2: b.name, s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b };
       nodes.push(node);
-      currentEntries.push({ type: "matchRef", name: winner || "TBD", yCenter, sourceNode: node });
+      currentEntries.push({ type: "matchRef", name: winner || "MENUNGGU", yCenter, sourceNode: node });
+    }
+
+    for (let i = playInEnd; i < n; i++) {
+      const t = entries[i];
+      const passNode = { id: `${idPrefix}r0-pass-${i}`, type: "pass", round: 0, name: t.name, yCenter: t.yCenter, fromA: t };
+      nodes.push(passNode);
+      const isReal = !/^TIM \d+$/.test(t.name);
+      currentEntries.push({ type: "matchRef", name: isReal ? t.name : "MENUNGGU", yCenter: t.yCenter, sourceNode: passNode });
     }
 
     rounds.push({ index: 0, bo, nodes });
@@ -175,7 +182,6 @@ function buildTreeStructure(teams, roundFormats, results) {
     currentEntries = entries;
   }
 
-  // Babak utama (4 Besar / 8 Besar / 16 Besar) 100% simetris sampai Grand Final
   while (currentEntries.length > 1) {
     const bo = roundFormats[rIndex] || (currentEntries.length === 2 ? "BO5" : "BO3");
     const nodes = [];
@@ -184,13 +190,13 @@ function buildTreeStructure(teams, roundFormats, results) {
     for (let i = 0; i < currentEntries.length; i += 2) {
       const a = currentEntries[i];
       const b = currentEntries[i + 1];
-      const id = `r${rIndex}-m${i / 2}`;
+      const id = `${idPrefix}r${rIndex}-m${i / 2}`;
       const res = results[id] || { s1: null, s2: null };
       const yCenter = (a.yCenter + b.yCenter) / 2;
       const winner = (res.s1 !== null && res.s2 !== null && res.s1 !== res.s2) ? (res.s1 > res.s2 ? a.name : b.name) : null;
-      const node = { id, type: "match", round: rIndex, bo, t1: a.name || "TBD", t2: b.name || "TBD", s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b };
+      const node = { id, type: "match", round: rIndex, bo, t1: a.name || "MENUNGGU", t2: b.name || "MENUNGGU", s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b };
       nodes.push(node);
-      nextEntries.push({ type: "matchRef", name: winner || "TBD", yCenter, sourceNode: node });
+      nextEntries.push({ type: "matchRef", name: winner || "MENUNGGU", yCenter, sourceNode: node });
     }
 
     rounds.push({ index: rIndex, bo, nodes });
@@ -211,16 +217,30 @@ function getRoundName(rIdx, totalRounds) {
 
 const isAdminMode = document.body.dataset.mode === "admin";
 let activeMatchNode = null;
+let currentBracketTab = "A";
+
+window.switchBracketTab = (tab) => {
+  currentBracketTab = tab;
+  document.querySelectorAll("#bracketTabs .btab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  isManualZoom = false;
+  renderBracket();
+  setTimeout(fitToScreen, 40);
+};
 
 function renderBracket() {
   const state = loadState();
+  const isSplit = state.bracketMode === "split";
   const isFinalBracket = Boolean(state.isFinalBracket);
-    const statusTag = isFinalBracket ? "✅ BRACKET FINAL (HASIL TM)" : "⏳ SEMENTARA (URUTAN DAFTAR)";
+  const statusTag = isFinalBracket ? "✅ BRACKET FINAL (HASIL TM)" : "⏳ SEMENTARA (URUTAN DAFTAR)";
   const subEl = document.getElementById("tourneySub");
   if (subEl) subEl.textContent = `${state.subtitle || "MLBB TOURNAMENT"} • ${statusTag}`;
   document.getElementById("canvasTitle").textContent = state.title || "KNOCKOUT";
   const footEl = document.getElementById("canvasFooter");
   if (footEl) footEl.textContent = state.poweredBy || "POWERED BY MLBB BRACKET SYSTEM";
+
+  const tabsEl = document.getElementById("bracketTabs");
+  if (tabsEl) tabsEl.classList.toggle("hidden", !isSplit);
+
   const noticeEl = document.getElementById("tmNotice");
   if (noticeEl) {
     if (isFinalBracket) {
@@ -238,14 +258,36 @@ function renderBracket() {
   if (!state.teams || state.teams.length < 2) {
     stage.style.width = "400px";
     stage.style.height = "160px";
-    stage.innerHTML = `<div style="padding:30px;color:#8b999e;font-weight:700;">Minimal 2 tim untuk menampilkan bagan.</div>`;
+    stage.innerHTML = `<div style="padding:30px;color:#8b999e;font-weight:700;">Minimal 2 tim terdaftar untuk menampilkan bagan.</div>`;
     return;
   }
 
-  const { rounds, champion } = buildTreeStructure(state.teams, state.roundFormats, state.results);
-  const colWidth = 268;
-  const cardWidth = 196;
-  const maxY = Math.max(260, state.teams.length * 78 + 20);
+  let activeTeams = state.teams;
+  let idPrefix = "";
+  let endBadgeTitle = "CHAMPION";
+  let seedOffset = 0;
+
+  if (isSplit) {
+    const half = Math.ceil(state.teams.length / 2);
+    const teamsA = state.teams.slice(0, half);
+    const teamsB = state.teams.slice(half);
+    const treeA = buildTreeStructure(teamsA, state.roundFormats, state.results, "A_");
+    const treeB = buildTreeStructure(teamsB, state.roundFormats, state.results, "B_");
+    const champA = treeA.champion && treeA.champion.sourceNode && treeA.champion.sourceNode.winner ? treeA.champion.sourceNode.winner : "JUARA BRACKET A";
+    const champB = treeB.champion && treeB.champion.sourceNode && treeB.champion.sourceNode.winner ? treeB.champion.sourceNode.winner : "JUARA BRACKET B";
+
+    if (currentBracketTab === "A") {
+      activeTeams = teamsA; idPrefix = "A_"; endBadgeTitle = "FINALIS BRACKET A";
+    } else if (currentBracketTab === "B") {
+      activeTeams = teamsB; idPrefix = "B_"; endBadgeTitle = "FINALIS BRACKET B"; seedOffset = half;
+    } else {
+      activeTeams = [champA, champB]; idPrefix = "GF_"; endBadgeTitle = "CHAMPION";
+    }
+  }
+
+  const { rounds, champion } = buildTreeStructure(activeTeams, isSplit && currentBracketTab === "FINAL" ? { 0: state.roundFormats[99] || "BO5" } : state.roundFormats, state.results, idPrefix);
+  const colWidth = 268, cardWidth = 196;
+  const maxY = Math.max(220, activeTeams.length * 78 + 20);
   const totalWidth = (rounds.length + 1) * colWidth + 20;
 
   stage.style.width = `${totalWidth}px`;
@@ -260,33 +302,33 @@ function renderBracket() {
   let matchCounter = 1;
   rounds.forEach((round, rIdx) => {
     const x = rIdx * colWidth;
-    const roundTitle = getRoundName(rIdx, rounds.length);
+    const roundTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(rIdx, rounds.length);
 
     round.nodes.forEach((node) => {
       if (node.type === "match") {
         const box = document.createElement("div");
-        const canScore = isAdminMode && node.t1 !== "TBD" && node.t2 !== "TBD" && !/^TIM \d+$/.test(node.t1) && !/^TIM \d+$/.test(node.t2);
+        const canScore = isAdminMode && node.t1 !== "MENUNGGU" && node.t2 !== "MENUNGGU" && !/^TIM \d+$/.test(node.t1) && !/^TIM \d+$/.test(node.t2) && !node.t1.startsWith("JUARA BRACKET") && !node.t2.startsWith("JUARA BRACKET");
         box.className = "match-box" + (canScore ? " clickable" : "");
         box.style.left = `${x}px`;
         box.style.top = `${node.yCenter - 36}px`;
 
         const w1 = node.winner && node.winner === node.t1;
         const w2 = node.winner && node.winner === node.t2;
+        const isMuted1 = node.t1 === "MENUNGGU" || node.t1.startsWith("JUARA BRACKET");
+        const isMuted2 = node.t2 === "MENUNGGU" || node.t2.startsWith("JUARA BRACKET");
 
         box.innerHTML = `
           <div class="match-label">MATCH ${matchCounter++} • ${roundTitle}</div>
-          <div class="team-row ${w1 ? "winner" : w2 ? "loser" : ""} ${(node.t1 === "TBD" || node.t1 === "MENUNGGU") ? "tbd" : ""}">
-            <span class="team-name">${node.t1 === "TBD" ? "MENUNGGU" : node.t1}</span>
+          <div class="team-row ${w1 ? "winner" : w2 ? "loser" : ""} ${isMuted1 ? "tbd" : ""}">
+            <span class="team-name">${node.t1}</span>
             <span class="team-score">${node.s1 !== null ? node.s1 : "-"}</span>
           </div>
-          <div class="team-row ${w2 ? "winner" : w1 ? "loser" : ""} ${(node.t2 === "TBD" || node.t2 === "MENUNGGU") ? "tbd" : ""}">
-            <span class="team-name">${node.t2 === "TBD" ? "MENUNGGU" : node.t2}</span>
+          <div class="team-row ${w2 ? "winner" : w1 ? "loser" : ""} ${isMuted2 ? "tbd" : ""}">
+            <span class="team-name">${node.t2}</span>
             <span class="team-score">${node.s2 !== null ? node.s2 : "-"}</span>
           </div>
         `;
-        if (canScore) {
-          box.onclick = () => openScoreDialog(node, roundTitle);
-        }
+        if (canScore) box.onclick = () => openScoreDialog(node, roundTitle);
         stage.appendChild(box);
         node.xRight = x + cardWidth;
         node.yAnchor = node.yCenter - 2;
@@ -295,7 +337,7 @@ function renderBracket() {
         solo.className = "solo-node";
         solo.style.left = `${x}px`;
         solo.style.top = `${node.yCenter - 16}px`;
-        solo.innerHTML = `<div class="match-label">POSISI #${node.fromA.seed}</div><div class="solo-card"><span class="team-name">${node.name}</span></div>`;
+        solo.innerHTML = `<div class="match-label">POSISI #${node.fromA.seed + seedOffset}</div><div class="solo-card"><span class="team-name">${node.name}</span></div>`;
         stage.appendChild(solo);
         node.xRight = x + cardWidth;
         node.yAnchor = node.yCenter + 6;
@@ -307,8 +349,8 @@ function renderBracket() {
         const midX = x - 36;
         const targetY = node.yAnchor;
 
-        drawElbow(svg, srcA.xRight, srcA.yAnchor, midX, targetY, x, Boolean(srcA.winner || srcA.type === "pass"));
-        drawElbow(svg, srcB.xRight, srcB.yAnchor, midX, targetY, x, Boolean(srcB.winner || srcB.type === "pass"));
+        drawElbow(svg, srcA.xRight, srcA.yAnchor, midX, targetY, x, Boolean(srcA.winner || (srcA.type === "pass" && !/^TIM \d+$/.test(srcA.name))));
+        drawElbow(svg, srcB.xRight, srcB.yAnchor, midX, targetY, x, Boolean(srcB.winner || (srcB.type === "pass" && !/^TIM \d+$/.test(srcB.name))));
 
         const pill = document.createElement("div");
         pill.className = "bo-pill";
@@ -327,13 +369,11 @@ function renderBracket() {
 
     drawStraight(svg, finalNode.xRight, champY, champX, Boolean(finalNode.winner));
 
-
-
     const champCard = document.createElement("div");
     champCard.className = "champ-card";
     champCard.style.left = `${champX}px`;
     champCard.style.top = `${champY - 38}px`;
-    champCard.innerHTML = `<div class="champ-crown">🏆</div><div class="champ-title">CHAMPION</div><div class="champ-name">${finalNode.winner || "MENUNGGU FINAL"}</div>`;
+    champCard.innerHTML = `<div class="champ-crown">🏆</div><div class="champ-title">${endBadgeTitle}</div><div class="champ-name">${finalNode.winner || "MENUNGGU FINAL"}</div>`;
     stage.appendChild(champCard);
   }
 }
@@ -550,17 +590,42 @@ function openScoreDialog(node, roundTitle) {
   document.getElementById("scoreModal").classList.remove("hidden");
 }
 
-function shuffleTeams() {
+function runAutoShuffleWithLoading() {
   const st = loadState();
-  for (let i = st.teams.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [st.teams[i], st.teams[j]] = [st.teams[j], st.teams[i]];
-  }
-  st.isFinalBracket = true;
-  st.results = {};
-  saveState(st);
-}
+  if (st.registeredTeams.length < 2) { alert("Minimal 2 tim terdaftar!"); return; }
+  const overlay = document.getElementById("shuffleOverlay");
+  const spinTxt = document.getElementById("shuffleSpinnerText");
+  const progTxt = document.getElementById("shuffleProgressText");
+  const drawer = document.getElementById("drawerBackdrop");
+  if (drawer) drawer.classList.add("hidden");
+  if (overlay) overlay.classList.remove("hidden");
 
+  const pool = [...st.registeredTeams];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+
+  let tick = 0;
+  const timer = setInterval(() => {
+    const randName = pool[Math.floor(Math.random() * pool.length)];
+    if (spinTxt) spinTxt.textContent = "🎲 " + randName;
+    if (progTxt) progTxt.textContent = `Mengacak posisi ${pool.length} tim ke dalam slot...`;
+    tick++;
+    if (tick >= 18) {
+      clearInterval(timer);
+      if (spinTxt) spinTxt.textContent = "✅ UNDIAN SELESAI!";
+      setTimeout(() => {
+        if (overlay) overlay.classList.add("hidden");
+        const next = loadState();
+        next.slots = pool;
+        next.isFinalBracket = true;
+        next.results = {};
+        saveState(next);
+      }, 450);
+    }
+  }, 110);
+}
 
 document.getElementById("btnOpenDrawer").onclick = () => {
   if (isAdminMode) renderAdminDrawer();
@@ -649,6 +714,20 @@ if (isAdminMode) {
     inp.value = "";
     saveState(st);
   };
+
+  const btnModeSingle = document.getElementById("btnModeSingle");
+  const btnModeSplit = document.getElementById("btnModeSplit");
+  const updateModeBtns = () => {
+    const isSp = loadState().bracketMode === "split";
+    if (btnModeSingle) btnModeSingle.className = "btn-full " + (!isSp ? "gold" : "dark-btn");
+    if (btnModeSplit) btnModeSplit.className = "btn-full " + (isSp ? "gold" : "dark-btn");
+  };
+  updateModeBtns();
+  if (btnModeSingle) btnModeSingle.onclick = () => { const s = loadState(); s.bracketMode = "single"; s.results = {}; saveState(s); updateModeBtns(); };
+  if (btnModeSplit) btnModeSplit.onclick = () => { const s = loadState(); s.bracketMode = "split"; s.results = {}; saveState(s); updateModeBtns(); };
+const btnAutoShuffle = document.getElementById("btnAutoShuffle");
+if (btnAutoShuffle) btnAutoShuffle.onclick = runAutoShuffleWithLoading;
+
   const btnClearSlots = document.getElementById("btnClearSlots");
   if (btnClearSlots) {
     btnClearSlots.onclick = () => {
@@ -739,7 +818,7 @@ renderAll();
 setTimeout(fitToScreen, 150);
 
 
-const APP_VERSION = "35";
+const APP_VERSION = "36";
 async function checkAppUpdate() {
   try {
     const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
