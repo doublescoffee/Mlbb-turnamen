@@ -264,7 +264,7 @@ function drawStraight(svg, x1, y, x2, isWin) {
   svg.appendChild(line);
 }
 
-let zoomLevel = 1, isLandscapeMode = false;
+let zoomLevel = 1, isLandscapeMode = false, isManualZoom = false;
 const canvasEl = document.getElementById("bracketCanvas");
 const holderEl = document.getElementById("scaleHolder");
 const viewportEl = document.getElementById("viewport");
@@ -333,11 +333,11 @@ async function setLandscape(active) {
   setTimeout(fitToScreen, 100);
 }
 
-if (btnPortrait) btnPortrait.onclick = () => setLandscape(false);
-if (btnLandscape) btnLandscape.onclick = () => setLandscape(true);
-document.getElementById("btnZoomIn").onclick = () => applyZoom(+(zoomLevel + 0.12).toFixed(2));
-document.getElementById("btnZoomOut").onclick = () => applyZoom(+(zoomLevel - 0.12).toFixed(2));
-document.getElementById("btnZoomReset").onclick = fitToScreen;
+if (btnPortrait) btnPortrait.onclick = () => { isManualZoom = false; setLandscape(false); };
+if (btnLandscape) btnLandscape.onclick = () => { isManualZoom = false; setLandscape(true); };
+document.getElementById("btnZoomIn").onclick = () => { isManualZoom = true; applyZoom(+(zoomLevel + 0.12).toFixed(2)); };
+document.getElementById("btnZoomOut").onclick = () => { isManualZoom = true; applyZoom(+(zoomLevel - 0.12).toFixed(2)); };
+document.getElementById("btnZoomReset").onclick = () => { isManualZoom = false; fitToScreen(); };
 
 document.getElementById("btnExportPng").onclick = async () => {
   if (!window.html2canvas) {
@@ -365,7 +365,7 @@ document.getElementById("btnExportPng").onclick = async () => {
 
 function renderAll() {
   renderBracket();
-  fitToScreen();
+  if (!isManualZoom) fitToScreen(); else applyZoom(zoomLevel);
   if (isAdminMode) renderAdminDrawer();
 }
 
@@ -446,7 +446,7 @@ document.getElementById("btnOpenDrawer").onclick = () => {
 };
 document.getElementById("btnCloseDrawer").onclick = () => {
   document.getElementById("drawerBackdrop").classList.add("hidden");
-  setTimeout(fitToScreen, 60);
+  if (!isManualZoom) setTimeout(fitToScreen, 60);
 };
 if (isAdminMode) {
   let pinBuf = "";
@@ -490,7 +490,7 @@ if (isAdminMode) {
   };
   document.getElementById("btnCloseDrawer").onclick = () => {
     drawerBackdrop.classList.add("hidden");
-    setTimeout(fitToScreen, 50);
+    if (!isManualZoom) setTimeout(fitToScreen, 50);
   };
   document.getElementById("btnCloseScore").onclick = () => document.getElementById("scoreModal").classList.add("hidden");
   function flashBtn(btn, msg) {
