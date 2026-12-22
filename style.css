@@ -522,3 +522,48 @@ body.forced-landscape .stage-frame {
   transform: translate(-50%, -50%) rotate(90deg); transform-origin: center center;
 }
 body.forced-landscape .scale-holder { transform: none !important; }
+
+.fixed-top-header {
+  padding: 8px 14px 4px 14px !important;
+}
+.header-row-top {
+  margin-bottom: 2px !important;
+  gap: 6px !important;
+}
+.fixed-top-header .canvas-kicker {
+  font-size: 8px !important;
+  letter-spacing: 1.5px !important;
+}
+.fixed-top-header .canvas-title {
+  font-size: 20px !important;
+  letter-spacing: 2px !important;
+}
+.fixed-bottom-footer {
+  padding: 5px 14px 8px 14px !important;
+  gap: 3px !important;
+  align-items: flex-start !important;
+}
+.fixed-bottom-footer .tm-notice {
+  font-size: 9px !important;
+  line-height: 1.25 !important;
+  padding: 4px 8px !important;
+  max-width: calc(100vw - 110px) !important;
+}
+.fixed-bottom-footer .canvas-footer {
+  text-align: left !important;
+  font-size: 8px !important;
+  letter-spacing: 1.2px !important;
+  padding-left: 2px;
+}
+body.forced-landscape .fixed-top-header {
+  padding: 6px 14px 2px 14px !important;
+}
+body.forced-landscape .fixed-top-header .canvas-title {
+  font-size: 16px !important;
+}
+body.forced-landscape .fixed-bottom-footer {
+  padding: 4px 14px 6px 14px !important;
+}
+body.forced-landscape .fixed-bottom-footer .tm-notice {
+  max-width: calc(100dvh - 120px) !important;
+}

@@ -377,8 +377,7 @@ function updateTransform() {
 }
 
 function applyZoom(scale) {
-  const floorZoom = Math.max(0.44, minFitZoom);
-  zoomLevel = Math.max(floorZoom, Math.min(2.2, scale));
+  zoomLevel = Math.max(minFitZoom, Math.min(2.2, scale));
   if (!isManualZoom) { panX = 0; panY = 0; }
   updateTransform();
 }
@@ -390,10 +389,10 @@ function fitToScreen() {
   const fullH = treeEl.scrollHeight || 380;
   if (isLandscapeMode && window.innerWidth <= window.innerHeight) document.body.classList.add("forced-landscape");
   else document.body.classList.remove("forced-landscape");
-  const availW = Math.max(260, viewportEl.clientWidth - 16);
-  const availH = Math.max(200, viewportEl.clientHeight - 12);
+  const availW = Math.max(240, viewportEl.clientWidth - 16);
+  const availH = Math.max(160, viewportEl.clientHeight - 10);
   const rawFit = Math.min(1, availW / fullW, availH / fullH);
-  minFitZoom = Math.max(0.44, +rawFit.toFixed(3));
+  minFitZoom = Math.max(0.28, +rawFit.toFixed(3));
   zoomLevel = minFitZoom;
   updateTransform();
 }
@@ -745,7 +744,7 @@ renderAll();
 setTimeout(fitToScreen, 150);
 
 
-const APP_VERSION = "33";
+const APP_VERSION = "34";
 async function checkAppUpdate() {
   try {
     const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
