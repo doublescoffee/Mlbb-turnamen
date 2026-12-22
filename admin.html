@@ -14,10 +14,10 @@
       <p id="pinHint">Masukkan 4 digit passcode panitia</p>
       <div class="pin-dots" id="pinDots"><span></span><span></span><span></span><span></span></div>
       <div class="pin-pad">
-        <button class="num-btn" data-num="1">1</button><button class="num-btn" data-num="2">2</button><button class="num-btn" data-num="3">3</button>
-        <button class="num-btn" data-num="4">4</button><button class="num-btn" data-num="5">5</button><button class="num-btn" data-num="6">6</button>
-        <button class="num-btn" data-num="7">7</button><button class="num-btn" data-num="8">8</button><button class="num-btn" data-num="9">9</button>
-        <button class="num-btn act" id="btnPinClear">C</button><button class="num-btn" data-num="0">0</button><button class="num-btn act" id="btnPinDel">⌫</button>
+        <button class="num-btn" data-num="1" onclick="window.pressPin && window.pressPin('1')">1</button><button class="num-btn" data-num="2" onclick="window.pressPin && window.pressPin('2')">2</button><button class="num-btn" data-num="3" onclick="window.pressPin && window.pressPin('3')">3</button>
+        <button class="num-btn" data-num="4" onclick="window.pressPin && window.pressPin('4')">4</button><button class="num-btn" data-num="5" onclick="window.pressPin && window.pressPin('5')">5</button><button class="num-btn" data-num="6" onclick="window.pressPin && window.pressPin('6')">6</button>
+        <button class="num-btn" data-num="7" onclick="window.pressPin && window.pressPin('7')">7</button><button class="num-btn" data-num="8" onclick="window.pressPin && window.pressPin('8')">8</button><button class="num-btn" data-num="9" onclick="window.pressPin && window.pressPin('9')">9</button>
+        <button class="num-btn act" id="btnPinClear" onclick="window.clearPin && window.clearPin()">C</button><button class="num-btn" data-num="0" onclick="window.pressPin && window.pressPin('0')">0</button><button class="num-btn act" id="btnPinDel" onclick="window.delPin && window.delPin()">⌫</button>
       </div>
     </div>
   </div>
@@ -118,6 +118,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=24"></script>
+  <script type="module" src="app.js?v=25"></script>
 </body>
 </html>

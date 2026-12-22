@@ -12,6 +12,32 @@ const stateRef = ref(fbDb, "mlbb_tournament/state");
 const pinRef = ref(fbDb, "mlbb_tournament/pin");
 let remotePin = null;
 
+
+let globalPinBuf = "";
+function syncPinDots() {
+  document.querySelectorAll("#pinDots span").forEach((d, i) => d.classList.toggle("filled", i < globalPinBuf.length));
+}
+window.pressPin = (num) => {
+  if (globalPinBuf.length >= 4) return;
+  globalPinBuf += String(num);
+  syncPinDots();
+  if (globalPinBuf.length === 4) {
+    if (globalPinBuf === getPin()) {
+      document.getElementById("pinOverlay").classList.add("hidden");
+      renderAdminDrawer();
+      document.getElementById("drawerBackdrop").classList.remove("hidden");
+      if (!isManualZoom) setTimeout(fitToScreen, 60);
+    } else {
+      const hint = document.getElementById("pinHint");
+      if (hint) { hint.textContent = "PIN salah! Default: 1234"; hint.style.color = "#fca5a5"; }
+      globalPinBuf = "";
+      setTimeout(syncPinDots, 250);
+    }
+  }
+};
+window.clearPin = () => { globalPinBuf = ""; syncPinDots(); };
+window.delPin = () => { globalPinBuf = globalPinBuf.slice(0, -1); syncPinDots(); };
+
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
 const STORAGE_KEY = "mlbb_bracket_state_v1";
 const PIN_KEY = "mlbb_bracket_pin_v1";

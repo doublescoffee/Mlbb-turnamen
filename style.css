@@ -478,3 +478,8 @@ input, textarea {
 .arena-viewport {
   touch-action: none !important;
 }
+
+.pin-pad, .num-btn {
+  touch-action: manipulation !important;
+  pointer-events: auto !important;
+}
