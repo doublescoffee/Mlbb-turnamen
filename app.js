@@ -327,12 +327,7 @@ function renderBracket() {
 
     drawStraight(svg, finalNode.xRight, champY, champX, Boolean(finalNode.winner));
 
-    const pill = document.createElement("div");
-    pill.className = "bo-pill";
-    pill.style.left = `${finalNode.xRight + 36}px`;
-    pill.style.top = `${champY}px`;
-    pill.textContent = finalNode.bo;
-    stage.appendChild(pill);
+
 
     const champCard = document.createElement("div");
     champCard.className = "champ-card";
@@ -744,7 +739,7 @@ renderAll();
 setTimeout(fitToScreen, 150);
 
 
-const APP_VERSION = "34";
+const APP_VERSION = "35";
 async function checkAppUpdate() {
   try {
     const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
