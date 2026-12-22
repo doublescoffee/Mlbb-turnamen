@@ -16,7 +16,7 @@ let hasRemoteData = false;
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
 const STORAGE_KEY = "mlbb_bracket_clean_v1";
 const PIN_KEY = "mlbb_bracket_pin_v1";
-const APP_VERSION = "53";
+const APP_VERSION = "54";
 
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
