@@ -230,6 +230,7 @@ window.switchBracketTab = (tab) => {
 function renderBracket() {
   const state = loadState();
   const isSplit = state.bracketMode === "split";
+  if (!isSplit) currentBracketTab = "A";
   const isFinalBracket = Boolean(state.isFinalBracket);
   const statusTag = isFinalBracket ? "✅ BRACKET FINAL (HASIL TM)" : "⏳ SEMENTARA (URUTAN DAFTAR)";
   const subEl = document.getElementById("tourneySub");
@@ -818,7 +819,7 @@ renderAll();
 setTimeout(fitToScreen, 150);
 
 
-const APP_VERSION = "36";
+const APP_VERSION = "37";
 async function checkAppUpdate() {
   try {
     const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });

@@ -569,3 +569,7 @@ body.forced-landscape .fixed-bottom-footer .tm-notice {
 }
 
 .bracket-tabs{display:flex;gap:6px;margin-top:6px;}.btab{background:#13282d;color:var(--text-muted);border:1px solid rgba(212,180,117,.3);border-radius:5px;padding:4px 10px;font-size:10px;font-weight:800;cursor:pointer;}.btab.active{background:var(--gold-card);color:var(--text-dark);border-color:var(--gold-border);}
+
+.bracket-tabs.hidden {
+  display: none !important;
+}
