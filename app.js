@@ -11,57 +11,31 @@ const fbDb = getDatabase(fbApp);
 const stateRef = ref(fbDb, "mlbb_tournament/state");
 const pinRef = ref(fbDb, "mlbb_tournament/pin");
 let remotePin = null;
-
-
-let globalPinBuf = "";
-function syncPinDots() {
-  document.querySelectorAll("#pinDots span").forEach((d, i) => d.classList.toggle("filled", i < globalPinBuf.length));
-}
-window.pressPin = (num) => {
-  if (globalPinBuf.length >= 4) return;
-  globalPinBuf += String(num);
-  syncPinDots();
-  if (globalPinBuf.length === 4) {
-    if (globalPinBuf === getPin()) {
-      document.getElementById("pinOverlay").classList.add("hidden");
-      renderAdminDrawer();
-      document.getElementById("drawerBackdrop").classList.remove("hidden");
-      if (!isManualZoom) setTimeout(fitToScreen, 60);
-    } else {
-      const hint = document.getElementById("pinHint");
-      if (hint) { hint.textContent = "PIN salah! Default: 1234"; hint.style.color = "#fca5a5"; }
-      globalPinBuf = "";
-      setTimeout(syncPinDots, 250);
-    }
-  }
-};
-window.clearPin = () => { globalPinBuf = ""; syncPinDots(); };
-window.delPin = () => { globalPinBuf = globalPinBuf.slice(0, -1); syncPinDots(); };
+let hasRemoteData = false;
 
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
-const STORAGE_KEY = "mlbb_bracket_state_v1";
+const STORAGE_KEY = "mlbb_bracket_clean_v1";
 const PIN_KEY = "mlbb_bracket_pin_v1";
+const APP_VERSION = "50";
 
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
   subtitle: "MLBB TOURNAMENT • ALL MATCH BO3",
   poweredBy: "POWERED BY MLBB BRACKET SYSTEM",
-  teams: ["ONIC ESPORTS", "RRQ HOSHI", "EVOS GLORY", "TEAM LIQUID ID", "BIGETRON ALPHA"],
-  roundFormats: { 0: "BO3", 1: "BO3", 2: "BO5" },
+  bracketMode: "single",
+  isFinalBracket: false,
+  registeredTeams: [],
+  slots: [],
+  roundFormats: {},
   results: {}
 };
 
 function normalizeState(st) {
   if (!st || typeof st !== "object") st = JSON.parse(JSON.stringify(DEFAULT_STATE));
-  if (!Array.isArray(st.registeredTeams)) {
-    st.registeredTeams = Array.isArray(st.teams) ? [...st.teams] : [];
-  }
-  if (!Array.isArray(st.slots)) {
-    st.slots = new Array(st.registeredTeams.length).fill("");
-  }
+  if (!Array.isArray(st.registeredTeams)) st.registeredTeams = Object.values(st.registeredTeams || {});
+  if (!Array.isArray(st.slots)) st.slots = Object.values(st.slots || {});
   while (st.slots.length < st.registeredTeams.length) st.slots.push("");
   if (st.slots.length > st.registeredTeams.length) st.slots = st.slots.slice(0, st.registeredTeams.length);
-  // Bentuk array tampilan untuk pohon bracket: jika slot kosong -> "TIM 1", "TIM 2", dst.
   st.teams = st.slots.map((name, i) => (name && name.trim()) ? name.trim() : `TIM ${i + 1}`);
   if (!st.roundFormats) st.roundFormats = {};
   if (!st.results) st.results = {};
@@ -80,59 +54,47 @@ function saveState(st) {
   st = normalizeState(st);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
   renderAll();
-  set(stateRef, st).then(() => {
-    const sub = document.getElementById("tourneySub");
-    if (sub && isAdminMode) {
-      sub.textContent = "✅ Tersinkron ke Publik (Live)";
-      sub.style.color = "#4ade80";
-      setTimeout(() => {
-        sub.textContent = "Ketuk kotak match untuk input skor";
-        sub.style.color = "";
-      }, 1500);
-    }
-  }).catch((err) => {
-    alert("Gagal sinkron ke server: " + err.message);
-  });
+  set(stateRef, st).catch(() => {});
 }
 
 function getPin() {
   return remotePin || localStorage.getItem(PIN_KEY) || "1234";
 }
 
-let hasRemoteData = false;
-onValue(stateRef, (snap) => {
-  const val = snap.val();
-  if (val && typeof val === "object" && val.teams) {
-    hasRemoteData = true;
-    if (!val.roundFormats) val.roundFormats = {};
-    if (!val.results) val.results = {};
-    if (val.registeredTeams && !Array.isArray(val.registeredTeams)) val.registeredTeams = Object.values(val.registeredTeams);
-    if (val.slots && !Array.isArray(val.slots)) val.slots = Object.values(val.slots);
-    val = normalizeState(val);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(val));
-    renderAll();
-  } else if (isAdminMode && !hasRemoteData) {
-    // Dorong data lokal admin pertama kali ke Firebase agar publik langsung sama
-    set(stateRef, loadState()).catch(() => {});
+let globalPinBuf = "";
+function syncPinDots() {
+  document.querySelectorAll("#pinDots span").forEach((d, i) => d.classList.toggle("filled", i < globalPinBuf.length));
+}
+window.pressPin = (num) => {
+  if (globalPinBuf.length >= 4) return;
+  globalPinBuf += String(num);
+  syncPinDots();
+  if (globalPinBuf.length === 4) {
+    if (globalPinBuf === getPin()) {
+      document.getElementById("pinOverlay").classList.add("hidden");
+      renderAdminDrawer();
+      document.getElementById("drawerBackdrop").classList.remove("hidden");
+      setTimeout(fitToScreen, 60);
+    } else {
+      const hint = document.getElementById("pinHint");
+      if (hint) { hint.textContent = "PIN salah! Default: 1234"; hint.style.color = "#fca5a5"; }
+      globalPinBuf = "";
+      setTimeout(syncPinDots, 250);
+    }
   }
-});
+};
+window.clearPin = () => { globalPinBuf = ""; syncPinDots(); };
+window.delPin = () => { globalPinBuf = globalPinBuf.slice(0, -1); syncPinDots(); };
 
-onValue(pinRef, (snap) => {
-  const p = snap.val();
-  if (p && /^\d{4}$/.test(String(p))) {
-    remotePin = String(p);
-    localStorage.setItem(PIN_KEY, remotePin);
-  }
-});
-
+// Rumus Bagan Lurus 1..N dari atas ke bawah dengan label "Pemenang Match X"
 function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
   const rounds = [];
   const n = teams.length;
+  if (n < 2) return { rounds: [], champion: null };
+
   const entries = teams.map((name, idx) => ({
     type: "team", name, seed: idx + 1, yCenter: idx * 78 + 38
   }));
-
-  if (n < 2) return { rounds: [], champion: null };
 
   let targetPow2 = 2;
   while (targetPow2 * 2 <= n) targetPow2 *= 2;
@@ -140,47 +102,37 @@ function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
 
   let currentEntries = [];
   let rIndex = 0;
+  let matchSeq = 1;
 
   if (prelimMatches > 0) {
     const bo = roundFormats[0] || "BO3";
     const nodes = [];
-    const directCount = n - (prelimMatches * 2);
+    const playInCount = prelimMatches * 2;
 
-    // Bagi BYE dalam kelipatan pasangan (2, 4, dst.) di atas agar BYE ketemu BYE & Play-in ketemu Play-in!
-    let topDirect = prelimMatches >= 2 ? Math.floor(directCount / 4) * 2 : directCount;
-    if (prelimMatches >= 2 && topDirect === 0 && directCount >= 2) topDirect = 2;
-    const playInEnd = topDirect + (prelimMatches * 2);
-
-    for (let i = 0; i < topDirect; i++) {
-      const t = entries[i];
-      const passNode = { id: `${idPrefix}r0-pass-${i}`, type: "pass", round: 0, name: t.name, yCenter: t.yCenter, fromA: t };
-      nodes.push(passNode);
-      currentEntries.push({ type: "matchRef", name: t.name, yCenter: t.yCenter, sourceNode: passNode });
-    }
-
-    for (let i = topDirect; i < playInEnd; i += 2) {
+    for (let i = 0; i < playInCount; i += 2) {
       const a = entries[i];
       const b = entries[i + 1];
-      const id = `${idPrefix}r0-m${nodes.filter(x => x.type === "match").length}`;
+      const id = `${idPrefix}r0-m${i / 2}`;
+      const mNum = matchSeq++;
       const res = results[id] || { s1: null, s2: null };
       const yCenter = (a.yCenter + b.yCenter) / 2;
       const winner = (res.s1 !== null && res.s2 !== null && res.s1 !== res.s2) ? (res.s1 > res.s2 ? a.name : b.name) : null;
-      const node = { id, type: "match", round: 0, bo, t1: a.name, t2: b.name, s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b };
+      const node = { id, matchNum: mNum, type: "match", round: 0, bo, t1: a.name, t2: b.name, s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b };
       nodes.push(node);
-      currentEntries.push({ type: "matchRef", name: winner || "MENUNGGU", yCenter, sourceNode: node });
+      currentEntries.push({ type: "matchRef", name: winner || `Pemenang Match ${mNum}`, isPending: !winner, yCenter, sourceNode: node });
     }
 
-    for (let i = playInEnd; i < n; i++) {
+    for (let i = playInCount; i < n; i++) {
       const t = entries[i];
       const passNode = { id: `${idPrefix}r0-pass-${i}`, type: "pass", round: 0, name: t.name, yCenter: t.yCenter, fromA: t };
       nodes.push(passNode);
-      currentEntries.push({ type: "matchRef", name: t.name, yCenter: t.yCenter, sourceNode: passNode });
+      currentEntries.push({ type: "matchRef", name: t.name, isPending: /^TIM \d+$/.test(t.name), yCenter: t.yCenter, sourceNode: passNode });
     }
 
     rounds.push({ index: 0, bo, nodes });
     rIndex = 1;
   } else {
-    currentEntries = entries;
+    currentEntries = entries.map(e => ({ ...e, isPending: /^TIM \d+$/.test(e.name) }));
   }
 
   while (currentEntries.length > 1) {
@@ -192,12 +144,17 @@ function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
       const a = currentEntries[i];
       const b = currentEntries[i + 1];
       const id = `${idPrefix}r${rIndex}-m${i / 2}`;
+      const mNum = matchSeq++;
       const res = results[id] || { s1: null, s2: null };
       const yCenter = (a.yCenter + b.yCenter) / 2;
       const winner = (res.s1 !== null && res.s2 !== null && res.s1 !== res.s2) ? (res.s1 > res.s2 ? a.name : b.name) : null;
-      const node = { id, type: "match", round: rIndex, bo, t1: a.name || "MENUNGGU", t2: b.name || "MENUNGGU", s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b };
+      const node = {
+        id, matchNum: mNum, type: "match", round: rIndex, bo,
+        t1: a.name, t2: b.name, muted1: Boolean(a.isPending), muted2: Boolean(b.isPending),
+        s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b
+      };
       nodes.push(node);
-      nextEntries.push({ type: "matchRef", name: winner || "MENUNGGU", yCenter, sourceNode: node });
+      nextEntries.push({ type: "matchRef", name: winner || `Pemenang Match ${mNum}`, isPending: !winner, yCenter, sourceNode: node });
     }
 
     rounds.push({ index: rIndex, bo, nodes });
@@ -212,28 +169,69 @@ function getRoundName(rIdx, totalRounds) {
   const diff = totalRounds - 1 - rIdx;
   if (diff === 0) return "GRAND FINAL";
   if (diff === 1) return "SEMIFINAL";
-  if (diff === 2) return "QUARTERFINAL";
+  if (diff === 2) return "8 BESAR";
+  if (diff === 3) return "16 BESAR";
   return `ROUND ${rIdx + 1}`;
 }
 
 const isAdminMode = document.body.dataset.mode === "admin";
 let activeMatchNode = null;
 let currentBracketTab = "A";
+let activeRoundFocus = "ALL";
+let totalRoundsCache = 1;
 
 window.switchBracketTab = (tab) => {
   currentBracketTab = tab;
   document.querySelectorAll("#bracketTabs .btab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  activeRoundFocus = "ALL";
   isManualZoom = false;
   renderBracket();
-  setTimeout(fitToScreen, 40);
+  setTimeout(() => focusRound("ALL", true), 40);
+};
+
+window.focusRound = (roundTarget, smooth = true) => {
+  activeRoundFocus = roundTarget;
+  document.querySelectorAll("#roundNavBar .rnav-btn").forEach(b => b.classList.toggle("active", b.dataset.r === String(roundTarget)));
+  if (smooth) treeEl.classList.add("smooth-cam");
+  else treeEl.classList.remove("smooth-cam");
+
+  isManualZoom = false;
+  panX = 0; panY = 0;
+  const fullW = treeEl.scrollWidth || 820;
+  const fullH = treeEl.scrollHeight || 380;
+
+  if (isLandscapeMode && window.innerWidth <= window.innerHeight) document.body.classList.add("forced-landscape");
+  else document.body.classList.remove("forced-landscape");
+
+  const availW = Math.max(240, viewportEl.clientWidth - 20);
+  const availH = Math.max(180, viewportEl.clientHeight - 16);
+
+  if (roundTarget === "ALL") {
+    const rawFit = Math.min(1, availW / fullW, availH / fullH);
+    minFitZoom = Math.max(0.28, +rawFit.toFixed(3));
+    zoomLevel = minFitZoom;
+    updateTransform();
+    return;
+  }
+
+  // Fokus kamera ke kolom babak tertentu dengan ukuran besar & pas layar
+  const colWidth = 268;
+  const rIdx = Number(roundTarget);
+  const colCenterX = rIdx * colWidth + 115;
+  const targetScale = Math.min(1.35, Math.max(0.65, Math.min(availW / 270, availH / fullH)));
+  zoomLevel = +targetScale.toFixed(3);
+  panX = (fullW / 2 - colCenterX) * zoomLevel;
+  panY = 0;
+  updateTransform();
 };
 
 function renderBracket() {
   const state = loadState();
   const isSplit = state.bracketMode === "split";
   if (!isSplit) currentBracketTab = "A";
+
   const isFinalBracket = Boolean(state.isFinalBracket);
-  const statusTag = isFinalBracket ? "✅ BRACKET FINAL (HASIL TM)" : "⏳ SEMENTARA (URUTAN DAFTAR)";
+  const statusTag = isFinalBracket ? "✅ BRACKET FINAL" : "⏳ SEMENTARA (URUTAN DAFTAR)";
   const subEl = document.getElementById("tourneySub");
   if (subEl) subEl.textContent = `${state.subtitle || "MLBB TOURNAMENT"} • ${statusTag}`;
   document.getElementById("canvasTitle").textContent = state.title || "KNOCKOUT";
@@ -243,31 +241,21 @@ function renderBracket() {
   const tabsEl = document.getElementById("bracketTabs");
   if (tabsEl) tabsEl.classList.toggle("hidden", !isSplit);
 
-  const noticeEl = document.getElementById("tmNotice");
-  if (noticeEl) {
-    if (isFinalBracket) {
-      noticeEl.className = "tm-notice final-mode";
-      noticeEl.textContent = "✅ RESMI: Susunan bagan ini adalah BRACKET FINAL hasil pengacakan resmi pada saat Technical Meeting (TM).";
-    } else {
-      noticeEl.className = "tm-notice";
-      noticeEl.textContent = "⚠️ CATATAN: Susunan bagan saat ini masih bersifat SEMENTARA berdasarkan urutan pendaftaran. Bracket Final resmi akan diacak pada saat Technical Meeting (TM).";
-    }
-  }
-
   const stage = document.getElementById("treeStage");
+  const navBar = document.getElementById("roundNavBar");
   stage.innerHTML = "";
 
   if (!state.teams || state.teams.length < 2) {
-    stage.style.width = "400px";
-    stage.style.height = "160px";
-    stage.innerHTML = `<div style="padding:30px;color:#8b999e;font-weight:700;">Minimal 2 tim terdaftar untuk menampilkan bagan.</div>`;
+    stage.style.width = "340px";
+    stage.style.height = "150px";
+    stage.innerHTML = `<div style="padding:28px;text-align:center;color:#8b999e;font-size:12px;font-weight:700;">Belum ada tim terdaftar.<br/>Buka ⚙️ Admin untuk mulai mendaftarkan tim.</div>`;
+    if (navBar) navBar.innerHTML = "";
     return;
   }
 
   let activeTeams = state.teams;
   let idPrefix = "";
   let endBadgeTitle = "CHAMPION";
-  let seedOffset = 0;
 
   if (isSplit) {
     const half = Math.ceil(state.teams.length / 2);
@@ -278,16 +266,29 @@ function renderBracket() {
     const champA = treeA.champion && treeA.champion.sourceNode && treeA.champion.sourceNode.winner ? treeA.champion.sourceNode.winner : "JUARA BRACKET A";
     const champB = treeB.champion && treeB.champion.sourceNode && treeB.champion.sourceNode.winner ? treeB.champion.sourceNode.winner : "JUARA BRACKET B";
 
-    if (currentBracketTab === "A") {
-      activeTeams = teamsA; idPrefix = "A_"; endBadgeTitle = "FINALIS BRACKET A";
-    } else if (currentBracketTab === "B") {
-      activeTeams = teamsB; idPrefix = "B_"; endBadgeTitle = "FINALIS BRACKET B"; seedOffset = half;
-    } else {
-      activeTeams = [champA, champB]; idPrefix = "GF_"; endBadgeTitle = "CHAMPION";
-    }
+    if (currentBracketTab === "A") { activeTeams = teamsA; idPrefix = "A_"; endBadgeTitle = "FINALIS BRACKET A"; }
+    else if (currentBracketTab === "B") { activeTeams = teamsB; idPrefix = "B_"; endBadgeTitle = "FINALIS BRACKET B"; }
+    else { activeTeams = [champA, champB]; idPrefix = "GF_"; endBadgeTitle = "CHAMPION"; }
   }
 
-  const { rounds, champion } = buildTreeStructure(activeTeams, isSplit && currentBracketTab === "FINAL" ? { 0: state.roundFormats[99] || "BO5" } : state.roundFormats, state.results, idPrefix);
+  const { rounds, champion } = buildTreeStructure(
+    activeTeams,
+    isSplit && currentBracketTab === "FINAL" ? { 0: state.roundFormats[99] || "BO5" } : state.roundFormats,
+    state.results,
+    idPrefix
+  );
+
+  totalRoundsCache = rounds.length;
+  if (navBar) {
+    let navHtml = `<button class="rnav-btn ${activeRoundFocus === "ALL" ? "active" : ""}" data-r="ALL" onclick="window.focusRound('ALL', true)">SEMUA</button>`;
+    rounds.forEach((r, idx) => {
+      const rTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(idx, rounds.length);
+      navHtml += `<button class="rnav-btn ${String(activeRoundFocus) === String(idx) ? "active" : ""}" data-r="${idx}" onclick="window.focusRound(${idx}, true)">${rTitle}</button>`;
+    });
+    navHtml += `<button class="rnav-btn ${String(activeRoundFocus) === String(rounds.length) ? "active" : ""}" data-r="${rounds.length}" onclick="window.focusRound(${rounds.length}, true)">🏆 JUARA</button>`;
+    navBar.innerHTML = navHtml;
+  }
+
   const colWidth = 268, cardWidth = 196;
   const maxY = Math.max(220, activeTeams.length * 78 + 20);
   const totalWidth = (rounds.length + 1) * colWidth + 20;
@@ -301,7 +302,6 @@ function renderBracket() {
   svg.setAttribute("height", maxY);
   stage.appendChild(svg);
 
-  let matchCounter = 1;
   rounds.forEach((round, rIdx) => {
     const x = rIdx * colWidth;
     const roundTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(rIdx, rounds.length);
@@ -309,23 +309,24 @@ function renderBracket() {
     round.nodes.forEach((node) => {
       if (node.type === "match") {
         const box = document.createElement("div");
-        const canScore = isAdminMode && node.t1 !== "MENUNGGU" && node.t2 !== "MENUNGGU" && !/^TIM \d+$/.test(node.t1) && !/^TIM \d+$/.test(node.t2) && !node.t1.startsWith("JUARA BRACKET") && !node.t2.startsWith("JUARA BRACKET");
+        const isPending1 = Boolean(node.muted1) || /^TIM \d+$/.test(node.t1) || node.t1.startsWith("Pemenang Match") || node.t1.startsWith("JUARA BRACKET");
+        const isPending2 = Boolean(node.muted2) || /^TIM \d+$/.test(node.t2) || node.t2.startsWith("Pemenang Match") || node.t2.startsWith("JUARA BRACKET");
+        const canScore = isAdminMode && !isPending1 && !isPending2;
+
         box.className = "match-box" + (canScore ? " clickable" : "");
         box.style.left = `${x}px`;
         box.style.top = `${node.yCenter - 36}px`;
 
         const w1 = node.winner && node.winner === node.t1;
         const w2 = node.winner && node.winner === node.t2;
-        const isMuted1 = node.t1 === "MENUNGGU" || /^TIM \d+$/.test(node.t1) || node.t1.startsWith("JUARA BRACKET");
-        const isMuted2 = node.t2 === "MENUNGGU" || /^TIM \d+$/.test(node.t2) || node.t2.startsWith("JUARA BRACKET");
 
         box.innerHTML = `
-          <div class="match-label">MATCH ${matchCounter++} • ${roundTitle}</div>
-          <div class="team-row ${w1 ? "winner" : w2 ? "loser" : ""} ${isMuted1 ? "tbd" : ""}">
+          <div class="match-label">MATCH ${node.matchNum} • ${roundTitle}</div>
+          <div class="team-row ${w1 ? "winner" : w2 ? "loser" : ""} ${isPending1 ? "tbd" : ""}">
             <span class="team-name">${node.t1}</span>
             <span class="team-score">${node.s1 !== null ? node.s1 : "-"}</span>
           </div>
-          <div class="team-row ${w2 ? "winner" : w1 ? "loser" : ""} ${isMuted2 ? "tbd" : ""}">
+          <div class="team-row ${w2 ? "winner" : w1 ? "loser" : ""} ${isPending2 ? "tbd" : ""}">
             <span class="team-name">${node.t2}</span>
             <span class="team-score">${node.s2 !== null ? node.s2 : "-"}</span>
           </div>
@@ -392,11 +393,10 @@ function drawStraight(svg, x1, y, x2, isWin) {
   svg.appendChild(line);
 }
 
-let zoomLevel = 1, minFitZoom = 0.44, isLandscapeMode = false, isManualZoom = false;
+let zoomLevel = 1, minFitZoom = 0.35, isLandscapeMode = false, isManualZoom = false;
 let panX = 0, panY = 0;
 const frameEl = document.getElementById("bracketCanvas");
 const treeEl = document.getElementById("treeStage");
-const holderEl = document.getElementById("scaleHolder");
 const viewportEl = document.getElementById("viewport");
 const btnPortrait = document.getElementById("btnPortrait");
 const btnLandscape = document.getElementById("btnLandscape");
@@ -408,25 +408,13 @@ function updateTransform() {
 }
 
 function applyZoom(scale) {
-  zoomLevel = Math.max(minFitZoom, Math.min(2.2, scale));
+  treeEl.classList.remove("smooth-cam");
+  zoomLevel = Math.max(minFitZoom, Math.min(2.4, scale));
   if (!isManualZoom) { panX = 0; panY = 0; }
   updateTransform();
 }
 
-function fitToScreen() {
-  panX = 0; panY = 0;
-  treeEl.style.transform = "translate(0px, 0px) scale(1)";
-  const fullW = treeEl.scrollWidth || 820;
-  const fullH = treeEl.scrollHeight || 380;
-  if (isLandscapeMode && window.innerWidth <= window.innerHeight) document.body.classList.add("forced-landscape");
-  else document.body.classList.remove("forced-landscape");
-  const availW = Math.max(240, viewportEl.clientWidth - 16);
-  const availH = Math.max(160, viewportEl.clientHeight - 10);
-  const rawFit = Math.min(1, availW / fullW, availH / fullH);
-  minFitZoom = Math.max(0.28, +rawFit.toFixed(3));
-  zoomLevel = minFitZoom;
-  updateTransform();
-}
+function fitToScreen() { focusRound(activeRoundFocus, false); }
 
 async function setLandscape(active) {
   isLandscapeMode = active;
@@ -443,41 +431,66 @@ async function setLandscape(active) {
       if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen().catch(() => {});
     }
   } catch (e) {}
-  setTimeout(fitToScreen, 100);
+  setTimeout(() => focusRound(activeRoundFocus, true), 100);
 }
 
 if (btnPortrait) btnPortrait.onclick = () => { isManualZoom = false; setLandscape(false); };
 if (btnLandscape) btnLandscape.onclick = () => { isManualZoom = false; setLandscape(true); };
 document.getElementById("btnZoomIn").onclick = () => { isManualZoom = true; applyZoom(+(zoomLevel + 0.15).toFixed(2)); };
 document.getElementById("btnZoomOut").onclick = () => { isManualZoom = true; applyZoom(+(zoomLevel - 0.15).toFixed(2)); };
-document.getElementById("btnZoomReset").onclick = () => { isManualZoom = false; fitToScreen(); };
+document.getElementById("btnZoomReset").onclick = () => { isManualZoom = false; focusRound("ALL", true); };
+
+let pinchStartDist = 0, pinchStartZoom = 1, dragStartX = 0, dragStartY = 0, startPanX = 0, startPanY = 0, isDraggingPan = false;
+
+viewportEl.addEventListener("touchstart", (e) => {
+  treeEl.classList.remove("smooth-cam");
+  if (e.touches.length === 2) {
+    e.preventDefault(); isDraggingPan = false;
+    pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    pinchStartZoom = zoomLevel; isManualZoom = true;
+  } else if (e.touches.length === 1 && (isManualZoom || activeRoundFocus !== "ALL")) {
+    isDraggingPan = true; dragStartX = e.touches[0].clientX; dragStartY = e.touches[0].clientY;
+    startPanX = panX; startPanY = panY;
+  }
+}, { passive: false });
+
+viewportEl.addEventListener("touchmove", (e) => {
+  if (e.touches.length === 2 && pinchStartDist > 0) {
+    e.preventDefault();
+    const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    applyZoom(+(pinchStartZoom * (dist / pinchStartDist)).toFixed(3));
+  } else if (e.touches.length === 1 && isDraggingPan) {
+    e.preventDefault();
+    const dx = e.touches[0].clientX - dragStartX, dy = e.touches[0].clientY - dragStartY;
+    if (document.body.classList.contains("forced-landscape")) { panX = startPanX + dy; panY = startPanY - dx; }
+    else { panX = startPanX + dx; panY = startPanY + dy; }
+    updateTransform();
+  }
+}, { passive: false });
+
+viewportEl.addEventListener("touchend", (e) => { if (e.touches.length < 2) pinchStartDist = 0; if (e.touches.length === 0) isDraggingPan = false; });
 
 document.getElementById("btnExportPng").onclick = async () => {
   if (!window.html2canvas) {
     await new Promise((res, rej) => {
       const s = document.createElement("script");
       s.src = "https://" + "cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
-      s.onload = res; s.onerror = rej;
-      document.head.appendChild(s);
+      s.onload = res; s.onerror = rej; document.head.appendChild(s);
     });
   }
-  const prevZ = zoomLevel, prevX = panX, prevY = panY;
+  const prevZ = zoomLevel, prevX = panX, prevY = panY, prevR = activeRoundFocus;
   const wasForced = document.body.classList.contains("forced-landscape");
   document.body.classList.remove("forced-landscape");
-  treeEl.style.transform = `translate(0px, 0px) scale(${minFitZoom})`;
+  focusRound("ALL", false);
   const canvas = await window.html2canvas(frameEl, { backgroundColor: "#071316", scale: 2 });
   if (wasForced) document.body.classList.add("forced-landscape");
-  zoomLevel = prevZ; panX = prevX; panY = prevY;
-  updateTransform();
-  const link = document.createElement("a");
-  link.download = "mlbb-bracket.png";
-  link.href = canvas.toDataURL("image/png");
-  link.click();
+  activeRoundFocus = prevR; zoomLevel = prevZ; panX = prevX; panY = prevY; updateTransform();
+  const link = document.createElement("a"); link.download = "mlbb-bracket.png"; link.href = canvas.toDataURL("image/png"); link.click();
 };
 
 function renderAll() {
   renderBracket();
-  if (!isManualZoom) fitToScreen(); else applyZoom(zoomLevel);
+  if (!isManualZoom) focusRound(activeRoundFocus, false);
   if (isAdminMode) renderAdminDrawer();
 }
 
@@ -485,68 +498,59 @@ function renderAdminDrawer() {
   const st = loadState();
   document.getElementById("inpTitle").value = st.title || "";
   document.getElementById("inpSub").value = st.subtitle || "";
-  const pInp = document.getElementById("inpPowered");
-  if (pInp) pInp.value = st.poweredBy || "";
+  document.getElementById("inpPowered").value = st.poweredBy || "";
   document.getElementById("teamCount").textContent = st.registeredTeams.length;
+
+  const isSp = st.bracketMode === "split";
+  document.getElementById("btnModeSingle").className = "btn-full " + (!isSp ? "gold" : "dark-btn");
+  document.getElementById("btnModeSplit").className = "btn-full " + (isSp ? "gold" : "dark-btn");
 
   const listEl = document.getElementById("teamListAdmin");
   listEl.innerHTML = "";
   st.registeredTeams.forEach((team, idx) => {
     const row = document.createElement("div");
     row.className = "team-item-row";
-    const isAssigned = st.slots.includes(team);
-    row.innerHTML = `<span>${idx + 1}. ${team} ${isAssigned ? '<small style="color:#4ade80;">(Masuk Bagan)</small>' : '<small style="color:#8b999e;">(Menunggu)</small>'}</span>`;
+    const inSlot = st.slots.includes(team);
+    row.innerHTML = `<span>${idx + 1}. ${team} ${inSlot ? '<small style="color:#4ade80;">(Masuk)</small>' : '<small style="color:#8b999e;">(Menunggu)</small>'}</span>`;
     const del = document.createElement("button");
-    del.className = "del-team-btn";
-    del.textContent = "Hapus";
+    del.className = "mini-btn danger-mini"; del.textContent = "Hapus";
     del.onclick = () => {
       const next = loadState();
-      const removed = next.registeredTeams.splice(idx, 1)[0];
-      next.slots = next.slots.map(s => s === removed ? "" : s);
-      next.slots.pop();
-      next.results = {};
-      saveState(next);
+      const rem = next.registeredTeams.splice(idx, 1)[0];
+      next.slots = next.slots.map(s => s === rem ? "" : s);
+      next.slots.pop(); next.results = {}; saveState(next);
     };
-    row.appendChild(del);
-    listEl.appendChild(row);
+    row.appendChild(del); listEl.appendChild(row);
   });
 
   const slotListEl = document.getElementById("slotAssignList");
-  if (slotListEl) {
-    slotListEl.innerHTML = "";
-    st.slots.forEach((assignedTeam, sIdx) => {
-      const row = document.createElement("div");
-      row.className = "team-item-row";
-      row.innerHTML = `<span>SLOT #${sIdx + 1}</span>`;
-      const sel = document.createElement("select");
-      sel.className = "slot-select";
-      const emptyOpt = document.createElement("option");
-      emptyOpt.value = "";
-      emptyOpt.textContent = `-- TIM ${sIdx + 1} (Kosong) --`;
-      sel.appendChild(emptyOpt);
+  slotListEl.innerHTML = "";
+  st.slots.forEach((assigned, sIdx) => {
+    const row = document.createElement("div");
+    row.className = "team-item-row";
+    row.innerHTML = `<span>SLOT #${sIdx + 1}</span>`;
+    const sel = document.createElement("select");
+    sel.className = "slot-select";
+    const opt0 = document.createElement("option");
+    opt0.value = ""; opt0.textContent = `-- TIM ${sIdx + 1} (Kosong) --`;
+    sel.appendChild(opt0);
 
-      st.registeredTeams.forEach((regTeam) => {
-        const usedElsewhere = st.slots.includes(regTeam) && assignedTeam !== regTeam;
-        if (!usedElsewhere) {
-          const opt = document.createElement("option");
-          opt.value = regTeam;
-          opt.textContent = regTeam;
-          if (assignedTeam === regTeam) opt.selected = true;
-          sel.appendChild(opt);
-        }
-      });
-
-      sel.onchange = () => {
-        const next = loadState();
-        next.slots[sIdx] = sel.value;
-        next.isFinalBracket = next.slots.every(x => Boolean(x));
-        next.results = {};
-        saveState(next);
-      };
-      row.appendChild(sel);
-      slotListEl.appendChild(row);
+    st.registeredTeams.forEach(reg => {
+      if (!st.slots.includes(reg) || assigned === reg) {
+        const opt = document.createElement("option");
+        opt.value = reg; opt.textContent = reg;
+        if (assigned === reg) opt.selected = true;
+        sel.appendChild(opt);
+      }
     });
-  }
+    sel.onchange = () => {
+      const next = loadState();
+      next.slots[sIdx] = sel.value;
+      next.isFinalBracket = next.slots.every(x => Boolean(x));
+      next.results = {}; saveState(next);
+    };
+    row.appendChild(sel); slotListEl.appendChild(row);
+  });
 
   const { rounds } = buildTreeStructure(st.teams, st.roundFormats, st.results);
   const boList = document.getElementById("roundBoList");
@@ -557,21 +561,20 @@ function renderAdminDrawer() {
     row.innerHTML = `<strong>${getRoundName(idx, rounds.length)}</strong>`;
     const opts = document.createElement("div");
     opts.className = "bo-opts";
-    ["BO1", "BO3", "BO5"].forEach((fmt) => {
+    ["BO1", "BO3", "BO5"].forEach(fmt => {
       const b = document.createElement("button");
       b.className = "bo-opt" + (r.bo === fmt ? " active" : "");
       b.textContent = fmt;
       b.onclick = () => { const next = loadState(); next.roundFormats[idx] = fmt; next.results = {}; saveState(next); };
       opts.appendChild(b);
     });
-    row.appendChild(opts);
-    boList.appendChild(row);
+    row.appendChild(opts); boList.appendChild(row);
   });
 }
 
 function openScoreDialog(node, roundTitle) {
   activeMatchNode = node;
-  document.getElementById("scoreModalTitle").textContent = `${roundTitle} (${node.bo})`;
+  document.getElementById("scoreModalTitle").textContent = `MATCH ${node.matchNum} • ${roundTitle} (${node.bo})`;
   document.getElementById("scoreTeamsLabel").textContent = `${node.t1}  VS  ${node.t2}`;
   const grid = document.getElementById("scoreButtons");
   grid.innerHTML = "";
@@ -580,114 +583,109 @@ function openScoreDialog(node, roundTitle) {
     const btn = document.createElement("button");
     btn.className = "score-choice";
     btn.textContent = `${s1}  -  ${s2}`;
-    btn.onclick = () => { const st = loadState(); st.results[node.id] = { s1, s2 }; saveState(st); document.getElementById("scoreModal").classList.add("hidden"); };
+    btn.onclick = () => {
+      const st = loadState(); st.results[node.id] = { s1, s2 }; saveState(st);
+      document.getElementById("scoreModal").classList.add("hidden");
+    };
     grid.appendChild(btn);
   });
   document.getElementById("scoreModal").classList.remove("hidden");
 }
 
-function runAutoShuffleWithLoading() {
+function runAutoShuffle() {
   const st = loadState();
   if (st.registeredTeams.length < 2) { alert("Minimal 2 tim terdaftar!"); return; }
   const overlay = document.getElementById("shuffleOverlay");
   const spinTxt = document.getElementById("shuffleSpinnerText");
-  const progTxt = document.getElementById("shuffleProgressText");
-  const drawer = document.getElementById("drawerBackdrop");
-  if (drawer) drawer.classList.add("hidden");
-  if (overlay) overlay.classList.remove("hidden");
+  document.getElementById("drawerBackdrop").classList.add("hidden");
+  overlay.classList.remove("hidden");
 
   const pool = [...st.registeredTeams];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-
   let tick = 0;
   const timer = setInterval(() => {
-    const randName = pool[Math.floor(Math.random() * pool.length)];
-    if (spinTxt) spinTxt.textContent = "🎲 " + randName;
-    if (progTxt) progTxt.textContent = `Mengacak posisi ${pool.length} tim ke dalam slot...`;
+    spinTxt.textContent = "🎲 " + pool[Math.floor(Math.random() * pool.length)];
     tick++;
-    if (tick >= 18) {
+    if (tick >= 16) {
       clearInterval(timer);
-      if (spinTxt) spinTxt.textContent = "✅ UNDIAN SELESAI!";
+      spinTxt.textContent = "✅ UNDIAN SELESAI!";
       setTimeout(() => {
-        if (overlay) overlay.classList.add("hidden");
+        overlay.classList.add("hidden");
         const next = loadState();
-        next.slots = pool;
-        next.isFinalBracket = true;
-        next.results = {};
+        next.slots = pool; next.isFinalBracket = true; next.results = {};
         saveState(next);
-      }, 450);
+      }, 400);
     }
-  }, 110);
+  }, 105);
 }
 
-document.getElementById("btnOpenDrawer").onclick = () => {
-  if (isAdminMode) renderAdminDrawer();
-  document.getElementById("drawerBackdrop").classList.remove("hidden");
-};
-document.getElementById("btnCloseDrawer").onclick = () => {
-  document.getElementById("drawerBackdrop").classList.add("hidden");
-  if (!isManualZoom) setTimeout(fitToScreen, 60);
-};
-if (isAdminMode) {
-  let pinBuf = "";
-  const pinOverlay = document.getElementById("pinOverlay");
-  const drawerBackdrop = document.getElementById("drawerBackdrop");
-  const dots = document.querySelectorAll("#pinDots span");
-  const updateDots = () => dots.forEach((d, i) => d.classList.toggle("filled", i < pinBuf.length));
+let wheelAngle = 0, isWheelSpinning = false;
+function drawWheel() {
+  const cvs = document.getElementById("wheelCanvas");
+  if (!cvs) return;
+  const ctx = cvs.getContext("2d");
+  const st = loadState();
+  const items = st.registeredTeams.filter(t => !st.slots.includes(t));
+  const nextSlot = st.slots.findIndex(s => !s || !s.trim());
+  document.getElementById("wheelTargetLabel").textContent = nextSlot >= 0 ? `Memperebutkan: SLOT #${nextSlot + 1} (${items.length} tim tersisa)` : "✅ SEMUA SLOT TERISI!";
 
-  function handleDigit(num) {
-    if (pinBuf.length >= 4) return;
-    pinBuf += String(num);
-    updateDots();
-    if (pinBuf.length === 4) {
-      if (pinBuf === getPin()) {
-        pinOverlay.classList.add("hidden");
-        renderAdminDrawer();
-        drawerBackdrop.classList.remove("hidden");
-        setTimeout(fitToScreen, 60);
-      } else {
-        const hint = document.getElementById("pinHint");
-        hint.textContent = "PIN salah! Default: 1234";
-        hint.style.color = "#fca5a5";
-        pinBuf = "";
-        setTimeout(updateDots, 250);
-      }
+  ctx.clearRect(0, 0, 250, 250);
+  if (items.length === 0) {
+    ctx.beginPath(); ctx.arc(125, 125, 118, 0, Math.PI * 2); ctx.fillStyle = "#13282d"; ctx.fill();
+    ctx.fillStyle = "#f3e5ab"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("UNDIAN SELESAI!", 125, 130); return;
+  }
+  const slice = (Math.PI * 2) / items.length;
+  const cols = ["#d4b475", "#16353c", "#b89552", "#1f4750"];
+  items.forEach((name, i) => {
+    const a0 = wheelAngle + i * slice, a1 = a0 + slice;
+    ctx.beginPath(); ctx.moveTo(125, 125); ctx.arc(125, 125, 118, a0, a1); ctx.closePath();
+    ctx.fillStyle = cols[i % cols.length]; ctx.fill(); ctx.strokeStyle = "#071316"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.translate(125, 125); ctx.rotate(a0 + slice / 2); ctx.textAlign = "right";
+    ctx.fillStyle = (i % 2 === 0) ? "#161108" : "#f3e5ab"; ctx.font = "bold 11px sans-serif";
+    ctx.fillText(name.length > 14 ? name.slice(0, 13) + "…" : name, 108, 4); ctx.restore();
+  });
+  ctx.beginPath(); ctx.arc(125, 125, 17, 0, Math.PI * 2); ctx.fillStyle = "#071316"; ctx.fill();
+  ctx.strokeStyle = "#e5c687"; ctx.lineWidth = 2; ctx.stroke();
+}
+
+function spinWheelNow() {
+  if (isWheelSpinning) return;
+  const st = loadState();
+  const items = st.registeredTeams.filter(t => !st.slots.includes(t));
+  const targetSlot = st.slots.findIndex(s => !s || !s.trim());
+  if (items.length === 0 || targetSlot < 0) { alert("Semua slot sudah terisi!"); return; }
+  isWheelSpinning = true;
+  document.getElementById("wheelWinnerBox").textContent = "🎡 Berputar...";
+  const extra = (5 + Math.random() * 4) * Math.PI * 2, startA = wheelAngle, t0 = performance.now();
+  function step(now) {
+    const p = Math.min(1, (now - t0) / 3000);
+    wheelAngle = startA + extra * (1 - Math.pow(1 - p, 3));
+    drawWheel();
+    if (p < 1) requestAnimationFrame(step);
+    else {
+      isWheelSpinning = false;
+      const slice = (Math.PI * 2) / items.length;
+      const ptr = (Math.PI * 1.5 - (wheelAngle % (Math.PI * 2)) + Math.PI * 4) % (Math.PI * 2);
+      const chosen = items[Math.floor(ptr / slice) % items.length];
+      const next = loadState();
+      next.slots[targetSlot] = chosen; next.isFinalBracket = next.slots.every(x => Boolean(x)); next.results = {};
+      saveState(next);
+      document.getElementById("wheelWinnerBox").textContent = `🎯 SLOT #${targetSlot + 1}: ${chosen}`;
+      setTimeout(drawWheel, 60);
     }
   }
+  requestAnimationFrame(step);
+}
 
-  document.querySelectorAll(".num-btn[data-num]").forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      handleDigit(btn.getAttribute("data-num"));
-    });
-  });
-  document.getElementById("btnPinClear").onclick = () => { pinBuf = ""; updateDots(); };
-  document.getElementById("btnPinDel").onclick = () => { pinBuf = pinBuf.slice(0, -1); updateDots(); };
+document.getElementById("btnOpenDrawer").onclick = () => { if (isAdminMode) renderAdminDrawer(); document.getElementById("drawerBackdrop").classList.remove("hidden"); };
+document.getElementById("btnCloseDrawer").onclick = () => { document.getElementById("drawerBackdrop").classList.add("hidden"); if (!isManualZoom) setTimeout(() => focusRound(activeRoundFocus, true), 50); };
 
-  document.getElementById("btnOpenDrawer").onclick = () => {
-    renderAdminDrawer();
-    drawerBackdrop.classList.remove("hidden");
-  };
-  document.getElementById("btnCloseDrawer").onclick = () => {
-    drawerBackdrop.classList.add("hidden");
-    if (!isManualZoom) setTimeout(fitToScreen, 50);
-  };
+if (isAdminMode) {
   document.getElementById("btnCloseScore").onclick = () => document.getElementById("scoreModal").classList.add("hidden");
-  function flashBtn(btn, msg) {
-    const orig = btn.textContent;
-    btn.textContent = msg;
-    btn.style.background = "#4ade80";
-    btn.style.color = "#071316";
-    setTimeout(() => {
-      btn.textContent = orig;
-      btn.style.background = "";
-      btn.style.color = "";
-    }, 1200);
-  }
-
   document.getElementById("btnSaveInfo").onclick = () => {
     const st = loadState();
     st.title = document.getElementById("inpTitle").value.trim() || "KNOCKOUT";
@@ -695,146 +693,60 @@ if (isAdminMode) {
     const pv = document.getElementById("inpPowered").value.trim();
     if (pv) st.poweredBy = pv;
     saveState(st);
-    flashBtn(document.getElementById("btnSaveInfo"), "✅ Judul & Teks Tersimpan!");
+    const b = document.getElementById("btnSaveInfo"); b.textContent = "✅ Tersimpan!";
+    setTimeout(() => b.textContent = "Simpan Judul", 1100);
   };
+  document.getElementById("btnModeSingle").onclick = () => { const s = loadState(); s.bracketMode = "single"; s.results = {}; saveState(s); };
+  document.getElementById("btnModeSplit").onclick = () => { const s = loadState(); s.bracketMode = "split"; s.results = {}; saveState(s); };
   document.getElementById("btnAddTeam").onclick = () => {
     const inp = document.getElementById("inpNewTeam");
     const name = inp.value.trim().toUpperCase();
     if (!name) return;
     const st = loadState();
-    if (st.registeredTeams.includes(name)) { alert("Nama tim sudah terdaftar!"); return; }
-    st.registeredTeams.push(name);
-    st.slots.push("");
-    st.isFinalBracket = false;
-    st.results = {};
-    inp.value = "";
-    saveState(st);
+    if (st.registeredTeams.includes(name)) { alert("Nama tim sudah ada!"); return; }
+    st.registeredTeams.push(name); st.slots.push(""); st.isFinalBracket = false; st.results = {};
+    inp.value = ""; saveState(st);
   };
-
-  const btnModeSingle = document.getElementById("btnModeSingle");
-  const btnModeSplit = document.getElementById("btnModeSplit");
-  const updateModeBtns = () => {
-    const isSp = loadState().bracketMode === "split";
-    if (btnModeSingle) btnModeSingle.className = "btn-full " + (!isSp ? "gold" : "dark-btn");
-    if (btnModeSplit) btnModeSplit.className = "btn-full " + (isSp ? "gold" : "dark-btn");
+  document.getElementById("btnClearSlots").onclick = () => { const s = loadState(); s.slots = new Array(s.registeredTeams.length).fill(""); s.isFinalBracket = false; s.results = {}; saveState(s); };
+  document.getElementById("btnAutoShuffle").onclick = runAutoShuffle;
+  document.getElementById("btnOpenWheel").onclick = () => {
+    if (loadState().registeredTeams.length < 2) { alert("Minimal 2 tim terdaftar!"); return; }
+    document.getElementById("drawerBackdrop").classList.add("hidden");
+    document.getElementById("wheelWinnerBox").textContent = "";
+    drawWheel(); document.getElementById("wheelModal").classList.remove("hidden");
   };
-  updateModeBtns();
-  if (btnModeSingle) btnModeSingle.onclick = () => { const s = loadState(); s.bracketMode = "single"; s.results = {}; saveState(s); updateModeBtns(); };
-  if (btnModeSplit) btnModeSplit.onclick = () => { const s = loadState(); s.bracketMode = "split"; s.results = {}; saveState(s); updateModeBtns(); };
-const btnAutoShuffle = document.getElementById("btnAutoShuffle");
-if (btnAutoShuffle) btnAutoShuffle.onclick = runAutoShuffleWithLoading;
-
-  const btnClearSlots = document.getElementById("btnClearSlots");
-  if (btnClearSlots) {
-    btnClearSlots.onclick = () => {
-      const st = loadState();
-      st.slots = new Array(st.registeredTeams.length).fill("");
-      st.isFinalBracket = false;
-      st.results = {};
-      saveState(st);
-    };
-  }
+  document.getElementById("btnCloseWheel").onclick = () => { if (!isWheelSpinning) document.getElementById("wheelModal").classList.add("hidden"); };
+  document.getElementById("btnSpinWheel").onclick = spinWheelNow;
   document.getElementById("btnSavePin").onclick = () => {
     const np = document.getElementById("inpNewPin").value.trim();
-    if (/^\d{4}$/.test(np)) {
-      localStorage.setItem(PIN_KEY, np);
-      remotePin = np;
-      set(pinRef, np).catch(() => {});
-      document.getElementById("inpNewPin").value = "";
-      alert("PIN berhasil diubah!");
-    } else {
-      alert("PIN harus 4 digit angka.");
-    }
+    if (/^\d{4}$/.test(np)) { localStorage.setItem(PIN_KEY, np); remotePin = np; set(pinRef, np).catch(() => {}); document.getElementById("inpNewPin").value = ""; alert("PIN berhasil diubah!"); }
+    else alert("PIN harus 4 digit angka.");
   };
-  document.getElementById("btnResetScores").onclick = () => {
-    const st = loadState();
-    st.results = {};
-    saveState(st);
-  };
-  document.getElementById("btnClearMatchScore").onclick = () => {
-    if (!activeMatchNode) return;
-    const st = loadState();
-    delete st.results[activeMatchNode.id];
-    saveState(st);
-    document.getElementById("scoreModal").classList.add("hidden");
-  };
+  document.getElementById("btnResetScores").onclick = () => { const s = loadState(); s.results = {}; saveState(s); };
+  document.getElementById("btnClearMatchScore").onclick = () => { if (!activeMatchNode) return; const s = loadState(); delete s.results[activeMatchNode.id]; saveState(s); document.getElementById("scoreModal").classList.add("hidden"); };
 }
 
-
-let pinchStartDist = 0, pinchStartZoom = 1;
-let dragStartX = 0, dragStartY = 0, startPanX = 0, startPanY = 0, isDraggingPan = false;
-
-viewportEl.addEventListener("touchstart", (e) => {
-  if (e.touches.length === 2) {
-    e.preventDefault();
-    isDraggingPan = false;
-    const dx = e.touches[0].clientX - e.touches[1].clientX;
-    const dy = e.touches[0].clientY - e.touches[1].clientY;
-    pinchStartDist = Math.hypot(dx, dy);
-    pinchStartZoom = zoomLevel;
-    isManualZoom = true;
-  } else if (e.touches.length === 1 && isManualZoom) {
-    isDraggingPan = true;
-    dragStartX = e.touches[0].clientX;
-    dragStartY = e.touches[0].clientY;
-    startPanX = panX;
-    startPanY = panY;
-  }
-}, { passive: false });
-
-viewportEl.addEventListener("touchmove", (e) => {
-  if (e.touches.length === 2 && pinchStartDist > 0) {
-    e.preventDefault();
-    const dx = e.touches[0].clientX - e.touches[1].clientX;
-    const dy = e.touches[0].clientY - e.touches[1].clientY;
-    const dist = Math.hypot(dx, dy);
-    applyZoom(+(pinchStartZoom * (dist / pinchStartDist)).toFixed(3));
-  } else if (e.touches.length === 1 && isDraggingPan && isManualZoom) {
-    e.preventDefault();
-    const dx = e.touches[0].clientX - dragStartX;
-    const dy = e.touches[0].clientY - dragStartY;
-    if (document.body.classList.contains("forced-landscape")) {
-      panX = startPanX + dy;
-      panY = startPanY - dx;
-    } else {
-      panX = startPanX + dx;
-      panY = startPanY + dy;
-    }
-    updateTransform();
-  }
-}, { passive: false });
-
-viewportEl.addEventListener("touchend", (e) => {
-  if (e.touches.length < 2) pinchStartDist = 0;
-  if (e.touches.length === 0) isDraggingPan = false;
+onValue(stateRef, (snap) => {
+  const val = snap.val();
+  if (val && typeof val === "object") { hasRemoteData = true; localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeState(val))); renderAll(); }
+  else if (isAdminMode && !hasRemoteData) { set(stateRef, loadState()).catch(() => {}); }
 });
+onValue(pinRef, (snap) => { const p = snap.val(); if (p && /^\d{4}$/.test(String(p))) { remotePin = String(p); localStorage.setItem(PIN_KEY, remotePin); } });
 
-window.addEventListener("resize", () => { fitToScreen(); });
-renderAll();
-setTimeout(fitToScreen, 150);
-
-
-const APP_VERSION = "42";
 async function checkAppUpdate() {
   try {
     const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
     if (data && data.version && Number(data.version) > Number(APP_VERSION)) {
-      const url = new URL(window.location.href);
-      url.searchParams.set("v", data.version);
-      window.location.replace(url.toString());
+      const url = new URL(window.location.href); url.searchParams.set("v", data.version); window.location.replace(url.toString());
     }
   } catch (e) {}
 }
 setInterval(checkAppUpdate, 15000);
-setTimeout(checkAppUpdate, 2000);
-
 const btnForceRefresh = document.getElementById("btnForceRefresh");
-if (btnForceRefresh) {
-  btnForceRefresh.onclick = () => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("v", Date.now());
-    window.location.replace(url.toString());
-  };
-}
+if (btnForceRefresh) btnForceRefresh.onclick = () => { const u = new URL(window.location.href); u.searchParams.set("v", Date.now()); window.location.replace(u.toString()); };
+
+window.addEventListener("resize", () => { if (!isManualZoom) focusRound(activeRoundFocus, false); });
+renderAll();
+setTimeout(() => focusRound("ALL", false), 150);

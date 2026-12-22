@@ -7,7 +7,7 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>MLBB Knockout Bracket</title>
-  <link id="dynCss" rel="stylesheet" href="style.css?v=42" />
+  <link id="dynCss" rel="stylesheet" href="style.css?v=50" />
 </head>
 <body data-mode="public">
   <div class="stage-frame" id="bracketCanvas">
@@ -18,17 +18,21 @@
       </div>
       <div class="canvas-kicker">OFFICIAL TOURNAMENT BRACKET</div>
       <div class="canvas-title" id="canvasTitle">KNOCKOUT</div>
-      <div class="bracket-tabs hidden" id="bracketTabs"><button class="btab active" data-tab="A" onclick="window.switchBracketTab && window.switchBracketTab('A')">BRACKET A</button><button class="btab" data-tab="B" onclick="window.switchBracketTab && window.switchBracketTab('B')">BRACKET B</button><button class="btab" data-tab="FINAL" onclick="window.switchBracketTab && window.switchBracketTab('FINAL')">🏆 GRAND FINAL</button></div>
+      <div class="nav-bar-wrap">
+        <div class="round-nav hidden" id="bracketTabs">
+          <button class="btab active" data-tab="A" onclick="window.switchBracketTab && window.switchBracketTab('A')">BRACKET A</button>
+          <button class="btab" data-tab="B" onclick="window.switchBracketTab && window.switchBracketTab('B')">BRACKET B</button>
+          <button class="btab" data-tab="FINAL" onclick="window.switchBracketTab && window.switchBracketTab('FINAL')">🏆 GRAND FINAL</button>
+        </div>
+        <div class="round-nav" id="roundNavBar"></div>
+      </div>
     </div>
 
     <main class="arena-viewport" id="viewport">
-      <div class="scale-holder" id="scaleHolder">
-        <div class="tree-stage" id="treeStage"></div>
-      </div>
+      <div class="tree-stage" id="treeStage"></div>
     </main>
 
     <div class="fixed-bottom-footer">
-      
       <div class="canvas-footer" id="canvasFooter">POWERED BY MLBB BRACKET SYSTEM</div>
     </div>
   </div>
@@ -50,7 +54,7 @@
           <label class="sec-label">Zoom Bagan (<span id="zoomLabel">100%</span>)</label>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
             <button id="btnZoomOut" class="btn-full dark-btn">➖ Perkecil</button>
-            <button id="btnZoomReset" class="btn-full dark-btn">Reset Fit</button>
+            <button id="btnZoomReset" class="btn-full dark-btn">Semua Babak</button>
             <button id="btnZoomIn" class="btn-full dark-btn">➕ Perbesar</button>
           </div>
         </div>
