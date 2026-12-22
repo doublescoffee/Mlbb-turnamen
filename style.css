@@ -355,3 +355,30 @@ body[data-mode="admin"] .match-box.clickable:hover .team-row { border-color: var
 .score-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .score-choice { background: #152c32; color: var(--text-light); border: 1px solid rgba(212, 180, 117, 0.35); border-radius: 7px; padding: 10px; font-size: 14px; font-weight: 900; cursor: pointer; }
 .score-choice:hover { background: var(--gold-card); color: var(--text-dark); }
+
+
+html, body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+.pin-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden !important;
+  touch-action: none !important;
+  overscroll-behavior: none;
+}
+.arena-viewport.locked-portrait {
+  overflow: hidden !important;
+  touch-action: none !important;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.arena-viewport.free-scroll {
+  overflow: auto !important;
+  touch-action: pan-x pan-y !important;
+  justify-content: flex-start;
+}

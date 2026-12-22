@@ -245,6 +245,17 @@ function applyZoom(scale) {
   document.getElementById("btnZoomReset").textContent = `${Math.round(zoomLevel * 100)}%`;
 }
 
+function updateScrollLock() {
+  if (isFitMode && !isLandscapeMode) {
+    viewportEl.classList.add("locked-portrait");
+    viewportEl.classList.remove("free-scroll");
+    viewportEl.scrollTo(0, 0);
+  } else {
+    viewportEl.classList.remove("locked-portrait");
+    viewportEl.classList.add("free-scroll");
+  }
+}
+
 function fitToScreen() {
   isFitMode = true;
   btnFit.classList.add("active");
@@ -252,6 +263,7 @@ function fitToScreen() {
   const availW = viewportEl.clientWidth - 24;
   const fullW = canvasEl.scrollWidth || 860;
   applyZoom(Math.min(1, +(availW / fullW).toFixed(3)));
+  updateScrollLock();
 }
 
 btnFit.onclick = fitToScreen;
@@ -261,9 +273,9 @@ btnLandscape.onclick = () => {
   canvasEl.classList.toggle("landscape-16-9", isLandscapeMode);
   fitToScreen();
 };
-document.getElementById("btnZoomIn").onclick = () => { isFitMode = false; btnFit.classList.remove("active"); applyZoom(Math.min(1.6, +(zoomLevel + 0.12).toFixed(2))); };
+document.getElementById("btnZoomIn").onclick = () => { isFitMode = false; btnFit.classList.remove("active"); updateScrollLock(); applyZoom(Math.min(1.6, +(zoomLevel + 0.12).toFixed(2))); };
 document.getElementById("btnZoomOut").onclick = () => { isFitMode = false; btnFit.classList.remove("active"); applyZoom(Math.max(0.25, +(zoomLevel - 0.12).toFixed(2))); };
-document.getElementById("btnZoomReset").onclick = () => { isFitMode = false; btnFit.classList.remove("active"); applyZoom(1); };
+document.getElementById("btnZoomReset").onclick = () => { isFitMode = false; btnFit.classList.remove("active"); updateScrollLock(); applyZoom(1); };
 
 document.getElementById("btnExportPng").onclick = async () => {
   const prev = zoomLevel;
@@ -354,22 +366,37 @@ function shuffleTeams() {
 
 if (isAdminMode) {
   let pinBuf = "";
+  const pinOverlay = document.getElementById("pinOverlay");
   const dots = document.querySelectorAll("#pinDots span");
   const updateDots = () => dots.forEach((d, i) => d.classList.toggle("filled", i < pinBuf.length));
-  document.querySelectorAll(".num-btn[data-num]").forEach((btn) => {
-    btn.onclick = () => {
-      if (pinBuf.length >= 4) return;
-      pinBuf += btn.dataset.num;
-      updateDots();
-      if (pinBuf.length === 4) {
-        if (pinBuf === getPin()) document.getElementById("pinOverlay").classList.add("hidden");
-        else { document.getElementById("pinHint").textContent = "PIN salah!"; pinBuf = ""; setTimeout(updateDots, 250); }
+
+  function handleDigit(num) {
+    if (pinBuf.length >= 4) return;
+    pinBuf += String(num);
+    updateDots();
+    if (pinBuf.length === 4) {
+      if (pinBuf === getPin()) {
+        pinOverlay.classList.add("hidden");
+        setTimeout(fitToScreen, 60);
+      } else {
+        const hint = document.getElementById("pinHint");
+        hint.textContent = "PIN salah! Default: 1234";
+        hint.style.color = "#fca5a5";
+        pinBuf = "";
+        setTimeout(updateDots, 250);
       }
-    };
+    }
+  }
+
+  document.querySelectorAll(".num-btn[data-num]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      handleDigit(btn.getAttribute("data-num"));
+    });
   });
   document.getElementById("btnPinClear").onclick = () => { pinBuf = ""; updateDots(); };
   document.getElementById("btnPinDel").onclick = () => { pinBuf = pinBuf.slice(0, -1); updateDots(); };
-  
+
   document.getElementById("btnShareLinks").onclick = () => {
     const base = window.location.href.split("/admin.html")[0];
     document.getElementById("pubUrlBox").value = base + "/";
