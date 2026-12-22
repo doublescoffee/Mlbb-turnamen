@@ -7,7 +7,7 @@ const fbApp = initializeApp({
   databaseURL: "https://doubles-coffee-a5cb8-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "doubles-coffee-a5cb8"
 });
-const db = getDatabase(fbApp);
+const fbDb = getDatabase(fbApp);
 const stateRef = ref(fbDb, "mlbb_tournament/state");
 const pinRef = ref(fbDb, "mlbb_tournament/pin");
 let remotePin = null;
