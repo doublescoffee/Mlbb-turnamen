@@ -51,15 +51,33 @@ const DEFAULT_STATE = {
   results: {}
 };
 
+function normalizeState(st) {
+  if (!st || typeof st !== "object") st = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  if (!Array.isArray(st.registeredTeams)) {
+    st.registeredTeams = Array.isArray(st.teams) ? [...st.teams] : [];
+  }
+  if (!Array.isArray(st.slots)) {
+    st.slots = new Array(st.registeredTeams.length).fill("");
+  }
+  while (st.slots.length < st.registeredTeams.length) st.slots.push("");
+  if (st.slots.length > st.registeredTeams.length) st.slots = st.slots.slice(0, st.registeredTeams.length);
+  // Bentuk array tampilan untuk pohon bracket: jika slot kosong -> "TIM 1", "TIM 2", dst.
+  st.teams = st.slots.map((name, i) => (name && name.trim()) ? name.trim() : `TIM ${i + 1}`);
+  if (!st.roundFormats) st.roundFormats = {};
+  if (!st.results) st.results = {};
+  return st;
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return normalizeState(JSON.parse(raw));
   } catch (e) {}
-  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  return normalizeState(JSON.parse(JSON.stringify(DEFAULT_STATE)));
 }
 
 function saveState(st) {
+  st = normalizeState(st);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
   renderAll();
   set(stateRef, st).then(() => {
@@ -88,7 +106,9 @@ onValue(stateRef, (snap) => {
     hasRemoteData = true;
     if (!val.roundFormats) val.roundFormats = {};
     if (!val.results) val.results = {};
-    if (!Array.isArray(val.teams)) val.teams = Object.values(val.teams || {});
+    if (val.registeredTeams && !Array.isArray(val.registeredTeams)) val.registeredTeams = Object.values(val.registeredTeams);
+    if (val.slots && !Array.isArray(val.slots)) val.slots = Object.values(val.slots);
+    val = normalizeState(val);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(val));
     renderAll();
   } else if (isAdminMode && !hasRemoteData) {
@@ -246,7 +266,8 @@ function renderBracket() {
     round.nodes.forEach((node) => {
       if (node.type === "match") {
         const box = document.createElement("div");
-        box.className = "match-box" + (isAdminMode && node.t1 !== "TBD" && node.t2 !== "TBD" ? " clickable" : "");
+        const canScore = isAdminMode && node.t1 !== "TBD" && node.t2 !== "TBD" && !/^TIM \d+$/.test(node.t1) && !/^TIM \d+$/.test(node.t2);
+        box.className = "match-box" + (canScore ? " clickable" : "");
         box.style.left = `${x}px`;
         box.style.top = `${node.yCenter - 36}px`;
 
@@ -264,7 +285,7 @@ function renderBracket() {
             <span class="team-score">${node.s2 !== null ? node.s2 : "-"}</span>
           </div>
         `;
-        if (isAdminMode && node.t1 !== "TBD" && node.t2 !== "TBD") {
+        if (canScore) {
           box.onclick = () => openScoreDialog(node, roundTitle);
         }
         stage.appendChild(box);
@@ -462,22 +483,68 @@ function renderAdminDrawer() {
   const st = loadState();
   document.getElementById("inpTitle").value = st.title || "";
   document.getElementById("inpSub").value = st.subtitle || "";
-  const pInp = document.getElementById("inpPowered"); if (pInp) pInp.value = st.poweredBy || "";
-  document.getElementById("teamCount").textContent = st.teams.length;
+  const pInp = document.getElementById("inpPowered");
+  if (pInp) pInp.value = st.poweredBy || "";
+  document.getElementById("teamCount").textContent = st.registeredTeams.length;
 
   const listEl = document.getElementById("teamListAdmin");
   listEl.innerHTML = "";
-  st.teams.forEach((team, idx) => {
+  st.registeredTeams.forEach((team, idx) => {
     const row = document.createElement("div");
     row.className = "team-item-row";
-    row.innerHTML = `<span>#${idx + 1} ${team}</span>`;
+    const isAssigned = st.slots.includes(team);
+    row.innerHTML = `<span>${idx + 1}. ${team} ${isAssigned ? '<small style="color:#4ade80;">(Masuk Bagan)</small>' : '<small style="color:#8b999e;">(Menunggu)</small>'}</span>`;
     const del = document.createElement("button");
     del.className = "del-team-btn";
     del.textContent = "Hapus";
-    del.onclick = () => { const next = loadState(); next.teams.splice(idx, 1); next.results = {}; saveState(next); };
+    del.onclick = () => {
+      const next = loadState();
+      const removed = next.registeredTeams.splice(idx, 1)[0];
+      next.slots = next.slots.map(s => s === removed ? "" : s);
+      next.slots.pop();
+      next.results = {};
+      saveState(next);
+    };
     row.appendChild(del);
     listEl.appendChild(row);
   });
+
+  const slotListEl = document.getElementById("slotAssignList");
+  if (slotListEl) {
+    slotListEl.innerHTML = "";
+    st.slots.forEach((assignedTeam, sIdx) => {
+      const row = document.createElement("div");
+      row.className = "team-item-row";
+      row.innerHTML = `<span>SLOT #${sIdx + 1}</span>`;
+      const sel = document.createElement("select");
+      sel.className = "slot-select";
+      const emptyOpt = document.createElement("option");
+      emptyOpt.value = "";
+      emptyOpt.textContent = `-- TIM ${sIdx + 1} (Kosong) --`;
+      sel.appendChild(emptyOpt);
+
+      st.registeredTeams.forEach((regTeam) => {
+        const usedElsewhere = st.slots.includes(regTeam) && assignedTeam !== regTeam;
+        if (!usedElsewhere) {
+          const opt = document.createElement("option");
+          opt.value = regTeam;
+          opt.textContent = regTeam;
+          if (assignedTeam === regTeam) opt.selected = true;
+          sel.appendChild(opt);
+        }
+      });
+
+      sel.onchange = () => {
+        const next = loadState();
+        next.slots[sIdx] = sel.value;
+        next.isFinalBracket = next.slots.every(x => Boolean(x));
+        next.results = {};
+        saveState(next);
+      };
+      row.appendChild(sel);
+      slotListEl.appendChild(row);
+    });
+  }
 
   const { rounds } = buildTreeStructure(st.teams, st.roundFormats, st.results);
   const boList = document.getElementById("roundBoList");
@@ -608,13 +675,24 @@ if (isAdminMode) {
     const name = inp.value.trim().toUpperCase();
     if (!name) return;
     const st = loadState();
-    st.teams.push(name);
+    if (st.registeredTeams.includes(name)) { alert("Nama tim sudah terdaftar!"); return; }
+    st.registeredTeams.push(name);
+    st.slots.push("");
     st.isFinalBracket = false;
     st.results = {};
     inp.value = "";
     saveState(st);
   };
-  document.getElementById("btnShuffleDrawer").onclick = shuffleTeams;
+  const btnClearSlots = document.getElementById("btnClearSlots");
+  if (btnClearSlots) {
+    btnClearSlots.onclick = () => {
+      const st = loadState();
+      st.slots = new Array(st.registeredTeams.length).fill("");
+      st.isFinalBracket = false;
+      st.results = {};
+      saveState(st);
+    };
+  }
   document.getElementById("btnSavePin").onclick = () => {
     const np = document.getElementById("inpNewPin").value.trim();
     if (/^\d{4}$/.test(np)) {

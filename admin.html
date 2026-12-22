@@ -79,14 +79,22 @@
 
         <div class="sec-card">
           <div class="sec-row">
-            <label class="sec-label">Daftar Tim (<span id="teamCount">0</span> Tim)</label>
-            <button id="btnShuffleDrawer" class="mini-btn gold">🎲 Acak Pertemuan</button>
+            <label class="sec-label">1. Tim Terdaftar (<span id="teamCount">0</span> Tim)</label>
           </div>
           <div class="add-row">
-            <input type="text" id="inpNewTeam" class="field-inp" placeholder="Nama tim baru..." />
-            <button id="btnAddTeam" class="btn-add">+ Tambah</button>
+            <input type="text" id="inpNewTeam" class="field-inp" placeholder="Ketik nama tim baru..." />
+            <button id="btnAddTeam" class="btn-add">+ Simpan</button>
           </div>
           <div id="teamListAdmin" class="team-list-admin"></div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-row">
+            <label class="sec-label">2. Penempatan Slot Bracket (Isi Sendiri)</label>
+            <button id="btnClearSlots" class="mini-btn danger-mini">Reset Slot</button>
+          </div>
+          <p class="mini-hint">Pilih tim untuk mengisi masing-masing posisi bracket:</p>
+          <div id="slotAssignList" class="team-list-admin"></div>
         </div>
 
         <div class="sec-card">
@@ -118,6 +126,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=27"></script>
+  <script type="module" src="app.js?v=28"></script>
 </body>
 </html>

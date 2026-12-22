@@ -483,3 +483,10 @@ input, textarea {
   touch-action: manipulation !important;
   pointer-events: auto !important;
 }
+
+.mini-hint { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; }
+.danger-mini { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+.slot-select {
+  background: #091619; color: var(--gold-light); border: 1px solid rgba(212, 180, 117, 0.4);
+  border-radius: 5px; padding: 5px 8px; font-size: 12px; font-weight: 700; max-width: 190px;
+}
