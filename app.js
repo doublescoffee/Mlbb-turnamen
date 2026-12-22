@@ -5,6 +5,7 @@ const PIN_KEY = "mlbb_bracket_pin_v1";
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
   subtitle: "MLBB TOURNAMENT • ALL MATCH BO3",
+  poweredBy: "POWERED BY MLBB BRACKET SYSTEM",
   teams: ["ONIC ESPORTS", "RRQ HOSHI", "EVOS GLORY", "TEAM LIQUID ID", "BIGETRON ALPHA"],
   roundFormats: { 0: "BO3", 1: "BO3", 2: "BO5" },
   results: {}
@@ -106,6 +107,8 @@ function renderBracket() {
     document.getElementById("tourneySub").textContent = `${state.subtitle || "MLBB TOURNAMENT"} • ${statusTag}`;
   }
   document.getElementById("canvasTitle").textContent = state.title || "KNOCKOUT";
+  const footEl = document.getElementById("canvasFooter");
+  if (footEl) footEl.textContent = state.poweredBy || "POWERED BY MLBB BRACKET SYSTEM";
   const noticeEl = document.getElementById("tmNotice");
   if (noticeEl) {
     if (isFinalBracket) {
@@ -359,6 +362,7 @@ function renderAdminDrawer() {
   const st = loadState();
   document.getElementById("inpTitle").value = st.title || "";
   document.getElementById("inpSub").value = st.subtitle || "";
+  const pInp = document.getElementById("inpPowered"); if (pInp) pInp.value = st.poweredBy || "";
   document.getElementById("teamCount").textContent = st.teams.length;
 
   const listEl = document.getElementById("teamListAdmin");
@@ -482,6 +486,8 @@ if (isAdminMode) {
     const st = loadState();
     st.title = document.getElementById("inpTitle").value.trim() || "KNOCKOUT";
     st.subtitle = document.getElementById("inpSub").value.trim() || "MLBB TOURNAMENT";
+    const pv = document.getElementById("inpPowered").value.trim();
+    if (pv) st.poweredBy = pv;
     saveState(st);
   };
   document.getElementById("btnAddTeam").onclick = () => {

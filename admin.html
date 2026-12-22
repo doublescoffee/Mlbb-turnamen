@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>Admin Panel • MLBB Bracket</title>
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body data-mode="admin">
   <div class="pin-overlay" id="pinOverlay">
@@ -40,7 +40,7 @@
         <div class="tree-stage" id="treeStage"></div>
         <div class="canvas-bottom-bar">
           <div class="tm-notice" id="tmNotice">⚠️ CATATAN: Susunan bagan saat ini masih bersifat SEMENTARA berdasarkan urutan pendaftaran. Bracket Final resmi akan diacak pada saat Technical Meeting (TM).</div>
-          <div class="canvas-footer">POWERED BY MLBB BRACKET SYSTEM</div>
+          <div class="canvas-footer" id="canvasFooter">POWERED BY MLBB BRACKET SYSTEM</div>
         </div>
       </div>
     </div>
@@ -73,6 +73,7 @@
           <label class="sec-label">Judul & Subjudul Turnamen</label>
           <input type="text" id="inpTitle" class="field-inp" placeholder="Judul Utama" />
           <input type="text" id="inpSub" class="field-inp" placeholder="Subjudul" />
+          <input type="text" id="inpPowered" class="field-inp" placeholder="Teks Powered By (cth: POWERED BY NAMA KAMU)" />
           <button id="btnSaveInfo" class="btn-full gold">Simpan Judul</button>
         </div>
 
@@ -117,6 +118,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>
