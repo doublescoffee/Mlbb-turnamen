@@ -1,5 +1,5 @@
-import { initializeApp } from "https://https://gstatic.com";
-import { getDatabase, ref, set, onValue } from "https://https://gstatic.com";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, onValue, update, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const fbApp = initializeApp({
   apiKey: "AIzaSyB6NuhiIuN3xIYAkcPA3t9TkdipcPgbGLw",
@@ -7,7 +7,7 @@ const fbApp = initializeApp({
   databaseURL: "https://doubles-coffee-a5cb8-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "doubles-coffee-a5cb8"
 });
-const fbDb = getDatabase(fbApp);
+const db = getDatabase(fbApp);
 const stateRef = ref(fbDb, "mlbb_tournament/state");
 const pinRef = ref(fbDb, "mlbb_tournament/pin");
 let remotePin = null;
