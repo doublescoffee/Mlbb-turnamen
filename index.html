@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+  <title>MLBB Knockout Bracket</title>
+  <link rel="stylesheet" href="style.css?v=1" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <span class="badge-live">● LIVE BRACKET</span>
+      <h1 id="tourneyTitle">KNOCKOUT STAGE</h1>
+      <p id="tourneySub">MLBB TOURNAMENT • ALL MATCH BO3</p>
+    </div>
+    <div class="toolbar">
+      <button id="btnZoomOut" class="tool-btn" title="Perkecil">➖</button>
+      <button id="btnZoomReset" class="tool-btn" title="Reset Zoom">100%</button>
+      <button id="btnZoomIn" class="tool-btn" title="Perbesar">➕</button>
+      <button id="btnExportPng" class="tool-btn gold">📸 Simpan PNG</button>
+    </div>
+  </header>
+
+  <main class="arena-viewport" id="viewport">
+    <div class="bracket-canvas" id="bracketCanvas">
+      <div class="canvas-header">
+        <div class="canvas-kicker">OFFICIAL TOURNAMENT BRACKET</div>
+        <div class="canvas-title" id="canvasTitle">KNOCKOUT</div>
+      </div>
+      <div class="tree-stage" id="treeStage"></div>
+      <div class="canvas-footer">POWERED BY MLBB BRACKET SYSTEM</div>
+    </div>
+  </main>
+
+  <script src="https://jsdelivr.net"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>

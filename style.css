@@ -1,0 +1,254 @@
+:root {
+  --bg-deep: #071316;
+  --bg-teal: #0e2429;
+  --gold-light: #f3e5ab;
+  --gold-card: #d4b475;
+  --gold-card-dark: #b89552;
+  --gold-border: #e5c687;
+  --slate-card: #222c30;
+  --slate-score: #192124;
+  --text-dark: #161108;
+  --text-light: #e8ecef;
+  --text-muted: #8b999e;
+  --line-idle: #4f6369;
+  --line-win: #e5c687;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background: radial-gradient(circle at 50% 0%, #133138 0%, var(--bg-deep) 70%);
+  color: var(--text-light);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.topbar {
+  background: rgba(7, 19, 22, 0.92);
+  border-bottom: 1px solid rgba(212, 180, 117, 0.25);
+  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 20;
+}
+.badge-live {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  padding: 2px 7px;
+  border-radius: 4px;
+  margin-bottom: 3px;
+}
+.brand-wrap h1 {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: var(--gold-light);
+}
+.brand-wrap p {
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.5px;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tool-btn {
+  background: #13282d;
+  color: var(--text-light);
+  border: 1px solid rgba(212, 180, 117, 0.3);
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tool-btn.gold {
+  background: linear-gradient(135deg, #d4b475, #b48e48);
+  color: var(--text-dark);
+  border: none;
+}
+.arena-viewport {
+  flex: 1;
+  overflow: auto;
+  padding: 18px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  -webkit-overflow-scrolling: touch;
+}
+.bracket-canvas {
+  background: radial-gradient(circle at 30% 15%, #15363d 0%, #081518 75%);
+  border: 1px solid rgba(212, 180, 117, 0.25);
+  border-radius: 12px;
+  padding: 24px 32px;
+  transform-origin: top left;
+  transition: transform 0.15s ease;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  min-width: max-content;
+}
+.canvas-header { margin-bottom: 22px; }
+.canvas-kicker {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--gold-card);
+  font-weight: 700;
+}
+.canvas-title {
+  font-size: 32px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  color: var(--gold-light);
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.6);
+}
+.tree-stage {
+  position: relative;
+}
+.match-box {
+  position: absolute;
+  width: 196px;
+  z-index: 5;
+}
+.match-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--gold-card);
+  margin-bottom: 3px;
+  text-transform: uppercase;
+}
+.team-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  background: var(--slate-card);
+  border: 1px solid #324045;
+  padding-left: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-light);
+  overflow: hidden;
+}
+.team-row:first-of-type {
+  border-radius: 4px 4px 0 0;
+  border-bottom: none;
+}
+.team-row:last-of-type {
+  border-radius: 0 0 4px 4px;
+}
+.team-row.winner {
+  background: linear-gradient(90deg, var(--gold-card) 0%, #e3c689 100%);
+  border-color: var(--gold-border);
+  color: var(--text-dark);
+}
+.team-row.loser {
+  background: #1a2225;
+  color: var(--text-muted);
+}
+.team-row.tbd {
+  color: #5b6b70;
+  font-style: italic;
+  font-weight: 600;
+}
+.team-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 6px;
+}
+.team-score {
+  width: 28px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 13px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.team-row.winner .team-score {
+  background: rgba(0, 0, 0, 0.14);
+  color: var(--text-dark);
+}
+.solo-node {
+  position: absolute;
+  width: 196px;
+  z-index: 5;
+}
+.solo-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 32px;
+  background: linear-gradient(90deg, #27353a 0%, #1d282c 100%);
+  border: 1px solid rgba(212, 180, 117, 0.45);
+  border-left: 4px solid var(--gold-card);
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold-light);
+}
+.champ-card {
+  position: absolute;
+  width: 196px;
+  background: linear-gradient(135deg, #2c2414 0%, #161f22 100%);
+  border: 1.5px solid var(--gold-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  text-align: center;
+  box-shadow: 0 0 24px rgba(212, 180, 117, 0.25);
+  z-index: 5;
+}
+.champ-crown { font-size: 20px; margin-bottom: 2px; }
+.champ-title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: var(--gold-card);
+}
+.champ-name {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--gold-light);
+  margin-top: 2px;
+}
+.bo-pill {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: #0d1d21;
+  border: 1px solid rgba(212, 180, 117, 0.55);
+  color: var(--gold-light);
+  font-size: 9px;
+  font-weight: 800;
+  padding: 2px 5px;
+  border-radius: 3px;
+  letter-spacing: 0.5px;
+  z-index: 6;
+}
+.connector-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.canvas-footer {
+  margin-top: 20px;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  color: rgba(212, 180, 117, 0.45);
+  text-align: right;
+  font-weight: 700;
+}
