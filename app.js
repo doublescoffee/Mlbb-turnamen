@@ -16,7 +16,7 @@ let hasRemoteData = false;
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
 const STORAGE_KEY = "mlbb_bracket_clean_v1";
 const PIN_KEY = "mlbb_bracket_pin_v1";
-const APP_VERSION = "54";
+const APP_VERSION = "55";
 
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
@@ -294,7 +294,7 @@ function renderBracket() {
   if (navBar) {
     let navHtml = `<button class="rnav-btn ${activeRoundFocus === "ALL" ? "active" : ""}" data-r="ALL" onclick="window.focusRound('ALL', true)">SEMUA</button>`;
     rounds.forEach((r, idx) => {
-      const rTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(idx, rounds.length, activeTeams.length);
+      const rTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(idx, rounds.length, st.teams.length);
       navHtml += `<button class="rnav-btn ${String(activeRoundFocus) === String(idx) ? "active" : ""}" data-r="${idx}" onclick="window.focusRound(${idx}, true)">${rTitle}</button>`;
     });
     navHtml += `<button class="rnav-btn ${String(activeRoundFocus) === String(rounds.length) ? "active" : ""}" data-r="${rounds.length}" onclick="window.focusRound(${rounds.length}, true)">🏆 JUARA</button>`;
@@ -570,7 +570,7 @@ function renderAdminDrawer() {
   rounds.forEach((r, idx) => {
     const row = document.createElement("div");
     row.className = "bo-row";
-    row.innerHTML = `<strong>${getRoundName(idx, rounds.length, activeTeams.length)}</strong>`;
+    row.innerHTML = `<strong>${getRoundName(idx, rounds.length, st.teams.length)}</strong>`;
     const opts = document.createElement("div");
     opts.className = "bo-opts";
     ["BO1", "BO3", "BO5"].forEach(fmt => {
