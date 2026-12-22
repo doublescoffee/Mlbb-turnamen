@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>MLBB Knockout Bracket</title>
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
-<body>
+<body data-mode="public">
   <header class="topbar">
     <div class="brand-wrap">
       <span class="badge-live">● LIVE BRACKET</span>
@@ -14,10 +14,11 @@
       <p id="tourneySub">MLBB TOURNAMENT • ALL MATCH BO3</p>
     </div>
     <div class="toolbar">
-      <button id="btnFit" class="tool-btn active" title="Pas 1 Layar">📱 Fit</button>
-      <button id="btnZoomOut" class="tool-btn" title="Perkecil">➖</button>
-      <button id="btnZoomReset" class="tool-btn" title="100%">100%</button>
-      <button id="btnZoomIn" class="tool-btn" title="Perbesar">➕</button>
+      <button id="btnFit" class="tool-btn active">📱 Fit</button>
+      <button id="btnLandscape" class="tool-btn">🔄 Lanskap</button>
+      <button id="btnZoomOut" class="tool-btn">➖</button>
+      <button id="btnZoomReset" class="tool-btn">100%</button>
+      <button id="btnZoomIn" class="tool-btn">➕</button>
       <button id="btnExportPng" class="tool-btn gold">📸 PNG</button>
     </div>
   </header>
@@ -35,7 +36,7 @@
     </div>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="app.js?v=7"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

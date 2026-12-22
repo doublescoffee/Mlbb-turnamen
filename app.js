@@ -1,30 +1,36 @@
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
+const STORAGE_KEY = "mlbb_bracket_state_v1";
+const PIN_KEY = "mlbb_bracket_pin_v1";
+
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
   subtitle: "MLBB TOURNAMENT • ALL MATCH BO3",
   teams: ["ONIC ESPORTS", "RRQ HOSHI", "EVOS GLORY", "TEAM LIQUID ID", "BIGETRON ALPHA"],
   roundFormats: { 0: "BO3", 1: "BO3", 2: "BO5" },
-  results: {
-    "r0-m0": { s1: 2, s2: 0 },
-    "r0-m1": { s1: 1, s2: 2 }
-  }
+  results: {}
 };
 
 function loadState() {
   try {
-    const raw = localStorage.getItem("mlbb_bracket_state");
+    const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
   } catch (e) {}
-  return DEFAULT_STATE;
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+
+function saveState(st) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+  renderAll();
+}
+
+function getPin() {
+  return localStorage.getItem(PIN_KEY) || "1234";
 }
 
 function buildTreeStructure(teams, roundFormats, results) {
   const rounds = [];
   let currentEntries = teams.map((name, idx) => ({
-    type: "team",
-    name,
-    seed: idx + 1,
-    yCenter: idx * 78 + 38
+    type: "team", name, seed: idx + 1, yCenter: idx * 78 + 38
   }));
 
   let rIndex = 0;
@@ -48,52 +54,28 @@ function buildTreeStructure(teams, roundFormats, results) {
       }
 
       const node = {
-        id,
-        type: "match",
-        round: rIndex,
-        bo,
-        t1: a.name || "TBD",
-        t2: b.name || "TBD",
-        s1: res.s1,
-        s2: res.s2,
-        winner,
-        yCenter,
-        fromA: a,
-        fromB: b
+        id, type: "match", round: rIndex, bo,
+        t1: a.name || "TBD", t2: b.name || "TBD",
+        s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b
       };
       nodes.push(node);
-      nextEntries.push({
-        type: "matchRef",
-        name: winner || "TBD",
-        yCenter,
-        sourceNode: node
-      });
+      nextEntries.push({ type: "matchRef", name: winner || "TBD", yCenter, sourceNode: node });
     }
 
     if (isOdd) {
       const last = currentEntries[currentEntries.length - 1];
       const passNode = {
-        id: `r${rIndex}-pass`,
-        type: "pass",
-        round: rIndex,
-        name: last.name || "TBD",
-        yCenter: last.yCenter,
-        fromA: last
+        id: `r${rIndex}-pass`, type: "pass", round: rIndex,
+        name: last.name || "TBD", yCenter: last.yCenter, fromA: last
       };
       nodes.push(passNode);
-      nextEntries.push({
-        type: "matchRef",
-        name: last.name || "TBD",
-        yCenter: last.yCenter,
-        sourceNode: passNode
-      });
+      nextEntries.push({ type: "matchRef", name: last.name || "TBD", yCenter: last.yCenter, sourceNode: passNode });
     }
 
     rounds.push({ index: rIndex, bo, nodes });
     currentEntries = nextEntries;
     rIndex++;
   }
-
   return { rounds, champion: currentEntries[0] || null };
 }
 
@@ -105,14 +87,24 @@ function getRoundName(rIdx, totalRounds) {
   return `ROUND ${rIdx + 1}`;
 }
 
+const isAdminMode = document.body.dataset.mode === "admin";
+let activeMatchNode = null;
+
 function renderBracket() {
   const state = loadState();
   document.getElementById("tourneyTitle").textContent = state.title || "KNOCKOUT STAGE";
-  document.getElementById("tourneySub").textContent = state.subtitle || "MLBB TOURNAMENT";
+  if (!isAdminMode) document.getElementById("tourneySub").textContent = state.subtitle || "MLBB TOURNAMENT";
   document.getElementById("canvasTitle").textContent = state.title || "KNOCKOUT";
 
   const stage = document.getElementById("treeStage");
   stage.innerHTML = "";
+
+  if (!state.teams || state.teams.length < 2) {
+    stage.style.width = "400px";
+    stage.style.height = "160px";
+    stage.innerHTML = `<div style="padding:30px;color:#8b999e;font-weight:700;">Minimal 2 tim untuk menampilkan bagan.</div>`;
+    return;
+  }
 
   const { rounds, champion } = buildTreeStructure(state.teams, state.roundFormats, state.results);
   const colWidth = 268;
@@ -130,7 +122,6 @@ function renderBracket() {
   stage.appendChild(svg);
 
   let matchCounter = 1;
-
   rounds.forEach((round, rIdx) => {
     const x = rIdx * colWidth;
     const roundTitle = getRoundName(rIdx, rounds.length);
@@ -138,7 +129,7 @@ function renderBracket() {
     round.nodes.forEach((node) => {
       if (node.type === "match") {
         const box = document.createElement("div");
-        box.className = "match-box";
+        box.className = "match-box" + (isAdminMode && node.t1 !== "TBD" && node.t2 !== "TBD" ? " clickable" : "");
         box.style.left = `${x}px`;
         box.style.top = `${node.yCenter - 36}px`;
 
@@ -156,6 +147,9 @@ function renderBracket() {
             <span class="team-score">${node.s2 !== null ? node.s2 : "-"}</span>
           </div>
         `;
+        if (isAdminMode && node.t1 !== "TBD" && node.t2 !== "TBD") {
+          box.onclick = () => openScoreDialog(node, roundTitle);
+        }
         stage.appendChild(box);
         node.xRight = x + cardWidth;
         node.yAnchor = node.yCenter - 2;
@@ -165,10 +159,7 @@ function renderBracket() {
           solo.className = "solo-node";
           solo.style.left = `${x}px`;
           solo.style.top = `${node.yCenter - 16}px`;
-          solo.innerHTML = `
-            <div class="match-label">SEED #${state.teams.length}</div>
-            <div class="solo-card"><span class="team-name">${node.name}</span></div>
-          `;
+          solo.innerHTML = `<div class="match-label">SEED #${state.teams.length}</div><div class="solo-card"><span class="team-name">${node.name}</span></div>`;
           stage.appendChild(solo);
           node.xRight = x + cardWidth;
           node.yAnchor = node.yCenter + 6;
@@ -215,19 +206,14 @@ function renderBracket() {
     champCard.className = "champ-card";
     champCard.style.left = `${champX}px`;
     champCard.style.top = `${champY - 38}px`;
-    champCard.innerHTML = `
-      <div class="champ-crown">🏆</div>
-      <div class="champ-title">CHAMPION</div>
-      <div class="champ-name">${finalNode.winner || "MENUNGGU FINAL"}</div>
-    `;
+    champCard.innerHTML = `<div class="champ-crown">🏆</div><div class="champ-title">CHAMPION</div><div class="champ-name">${finalNode.winner || "MENUNGGU FINAL"}</div>`;
     stage.appendChild(champCard);
   }
 }
 
 function drawElbow(svg, x1, y1, midX, y2, x2, isWin) {
   const path = document.createElementNS(SVG_NS, "path");
-  const d = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
-  path.setAttribute("d", d);
+  path.setAttribute("d", `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`);
   path.setAttribute("fill", "none");
   path.setAttribute("stroke", isWin ? "#e5c687" : "#4f6369");
   path.setAttribute("stroke-width", isWin ? "2.2" : "1.5");
@@ -236,27 +222,24 @@ function drawElbow(svg, x1, y1, midX, y2, x2, isWin) {
 
 function drawStraight(svg, x1, y, x2, isWin) {
   const line = document.createElementNS(SVG_NS, "line");
-  line.setAttribute("x1", x1);
-  line.setAttribute("y1", y);
-  line.setAttribute("x2", x2);
-  line.setAttribute("y2", y);
+  line.setAttribute("x1", x1); line.setAttribute("y1", y);
+  line.setAttribute("x2", x2); line.setAttribute("y2", y);
   line.setAttribute("stroke", isWin ? "#e5c687" : "#4f6369");
   line.setAttribute("stroke-width", isWin ? "2.2" : "1.5");
   svg.appendChild(line);
 }
 
-let zoomLevel = 1;
-let isFitMode = true;
+let zoomLevel = 1, isFitMode = true, isLandscapeMode = false;
 const canvasEl = document.getElementById("bracketCanvas");
 const holderEl = document.getElementById("scaleHolder");
 const viewportEl = document.getElementById("viewport");
 const btnFit = document.getElementById("btnFit");
+const btnLandscape = document.getElementById("btnLandscape");
 
 function applyZoom(scale) {
-  zoomLevel = Math.max(0.28, scale);
+  zoomLevel = Math.max(0.25, scale);
   canvasEl.style.transform = `scale(${zoomLevel})`;
-  const w = canvasEl.scrollWidth || 860;
-  const h = canvasEl.scrollHeight || 460;
+  const w = canvasEl.scrollWidth || 860, h = canvasEl.scrollHeight || 460;
   holderEl.style.width = `${Math.round(w * zoomLevel)}px`;
   holderEl.style.height = `${Math.round(h * zoomLevel)}px`;
   document.getElementById("btnZoomReset").textContent = `${Math.round(zoomLevel * 100)}%`;
@@ -268,44 +251,149 @@ function fitToScreen() {
   canvasEl.style.transform = "scale(1)";
   const availW = viewportEl.clientWidth - 24;
   const fullW = canvasEl.scrollWidth || 860;
-  const fitScale = Math.min(1, +(availW / fullW).toFixed(3));
-  applyZoom(fitScale);
+  applyZoom(Math.min(1, +(availW / fullW).toFixed(3)));
 }
 
 btnFit.onclick = fitToScreen;
-
-document.getElementById("btnZoomIn").onclick = () => {
-  isFitMode = false;
-  btnFit.classList.remove("active");
-  applyZoom(Math.min(1.6, +(zoomLevel + 0.12).toFixed(2)));
+btnLandscape.onclick = () => {
+  isLandscapeMode = !isLandscapeMode;
+  btnLandscape.classList.toggle("active", isLandscapeMode);
+  canvasEl.classList.toggle("landscape-16-9", isLandscapeMode);
+  fitToScreen();
 };
-document.getElementById("btnZoomOut").onclick = () => {
-  isFitMode = false;
-  btnFit.classList.remove("active");
-  applyZoom(Math.max(0.3, +(zoomLevel - 0.12).toFixed(2)));
-};
-document.getElementById("btnZoomReset").onclick = () => {
-  isFitMode = false;
-  btnFit.classList.remove("active");
-  applyZoom(1);
-};
+document.getElementById("btnZoomIn").onclick = () => { isFitMode = false; btnFit.classList.remove("active"); applyZoom(Math.min(1.6, +(zoomLevel + 0.12).toFixed(2))); };
+document.getElementById("btnZoomOut").onclick = () => { isFitMode = false; btnFit.classList.remove("active"); applyZoom(Math.max(0.25, +(zoomLevel - 0.12).toFixed(2))); };
+document.getElementById("btnZoomReset").onclick = () => { isFitMode = false; btnFit.classList.remove("active"); applyZoom(1); };
 
 document.getElementById("btnExportPng").onclick = async () => {
-  const prevScale = zoomLevel;
+  const prev = zoomLevel;
   canvasEl.style.transform = "scale(1)";
-  holderEl.style.width = `${canvasEl.offsetWidth}px`;
-  holderEl.style.height = `${canvasEl.offsetHeight}px`;
+  holderEl.style.width = `${canvasEl.scrollWidth}px`;
+  holderEl.style.height = `${canvasEl.scrollHeight}px`;
   const canvas = await html2canvas(canvasEl, { backgroundColor: "#071316", scale: 2 });
-  applyZoom(prevScale);
+  applyZoom(prev);
   const link = document.createElement("a");
   link.download = "mlbb-bracket.png";
   link.href = canvas.toDataURL("image/png");
   link.click();
 };
 
-window.addEventListener("resize", () => {
+function renderAll() {
+  renderBracket();
   if (isFitMode) fitToScreen();
-});
+  if (isAdminMode) renderAdminDrawer();
+}
 
-renderBracket();
-fitToScreen(); setTimeout(fitToScreen, 200);
+function renderAdminDrawer() {
+  const st = loadState();
+  document.getElementById("inpTitle").value = st.title || "";
+  document.getElementById("inpSub").value = st.subtitle || "";
+  document.getElementById("teamCount").textContent = st.teams.length;
+
+  const listEl = document.getElementById("teamListAdmin");
+  listEl.innerHTML = "";
+  st.teams.forEach((team, idx) => {
+    const row = document.createElement("div");
+    row.className = "team-item-row";
+    row.innerHTML = `<span>#${idx + 1} ${team}</span>`;
+    const del = document.createElement("button");
+    del.className = "del-team-btn";
+    del.textContent = "Hapus";
+    del.onclick = () => { const next = loadState(); next.teams.splice(idx, 1); next.results = {}; saveState(next); };
+    row.appendChild(del);
+    listEl.appendChild(row);
+  });
+
+  const { rounds } = buildTreeStructure(st.teams, st.roundFormats, st.results);
+  const boList = document.getElementById("roundBoList");
+  boList.innerHTML = "";
+  rounds.forEach((r, idx) => {
+    const row = document.createElement("div");
+    row.className = "bo-row";
+    row.innerHTML = `<strong>${getRoundName(idx, rounds.length)}</strong>`;
+    const opts = document.createElement("div");
+    opts.className = "bo-opts";
+    ["BO1", "BO3", "BO5"].forEach((fmt) => {
+      const b = document.createElement("button");
+      b.className = "bo-opt" + (r.bo === fmt ? " active" : "");
+      b.textContent = fmt;
+      b.onclick = () => { const next = loadState(); next.roundFormats[idx] = fmt; next.results = {}; saveState(next); };
+      opts.appendChild(b);
+    });
+    row.appendChild(opts);
+    boList.appendChild(row);
+  });
+}
+
+function openScoreDialog(node, roundTitle) {
+  activeMatchNode = node;
+  document.getElementById("scoreModalTitle").textContent = `${roundTitle} (${node.bo})`;
+  document.getElementById("scoreTeamsLabel").textContent = `${node.t1}  VS  ${node.t2}`;
+  const grid = document.getElementById("scoreButtons");
+  grid.innerHTML = "";
+  const choices = node.bo === "BO1" ? [[1,0],[0,1]] : node.bo === "BO5" ? [[3,0],[3,1],[3,2],[2,3],[1,3],[0,3]] : [[2,0],[2,1],[1,2],[0,2]];
+  choices.forEach(([s1, s2]) => {
+    const btn = document.createElement("button");
+    btn.className = "score-choice";
+    btn.textContent = `${s1}  -  ${s2}`;
+    btn.onclick = () => { const st = loadState(); st.results[node.id] = { s1, s2 }; saveState(st); document.getElementById("scoreModal").classList.add("hidden"); };
+    grid.appendChild(btn);
+  });
+  document.getElementById("scoreModal").classList.remove("hidden");
+}
+
+function shuffleTeams() {
+  const st = loadState();
+  for (let i = st.teams.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [st.teams[i], st.teams[j]] = [st.teams[j], st.teams[i]];
+  }
+  st.results = {};
+  saveState(st);
+}
+
+if (isAdminMode) {
+  let pinBuf = "";
+  const dots = document.querySelectorAll("#pinDots span");
+  const updateDots = () => dots.forEach((d, i) => d.classList.toggle("filled", i < pinBuf.length));
+  document.querySelectorAll(".num-btn[data-num]").forEach((btn) => {
+    btn.onclick = () => {
+      if (pinBuf.length >= 4) return;
+      pinBuf += btn.dataset.num;
+      updateDots();
+      if (pinBuf.length === 4) {
+        if (pinBuf === getPin()) document.getElementById("pinOverlay").classList.add("hidden");
+        else { document.getElementById("pinHint").textContent = "PIN salah!"; pinBuf = ""; setTimeout(updateDots, 250); }
+      }
+    };
+  });
+  document.getElementById("btnPinClear").onclick = () => { pinBuf = ""; updateDots(); };
+  document.getElementById("btnPinDel").onclick = () => { pinBuf = pinBuf.slice(0, -1); updateDots(); };
+  document.getElementById("btnOpenDrawer").onclick = () => { renderAdminDrawer(); document.getElementById("drawerBackdrop").classList.remove("hidden"); };
+  document.getElementById("btnCloseDrawer").onclick = () => document.getElementById("drawerBackdrop").classList.add("hidden");
+  document.getElementById("btnCloseScore").onclick = () => document.getElementById("scoreModal").classList.add("hidden");
+  document.getElementById("btnSaveInfo").onclick = () => { const st = loadState(); st.title = document.getElementById("inpTitle").value.trim() || "KNOCKOUT"; st.subtitle = document.getElementById("inpSub").value.trim() || "MLBB TOURNAMENT"; saveState(st); };
+  document.getElementById("btnAddTeam").onclick = () => {
+    const inp = document.getElementById("inpNewTeam");
+    const name = inp.value.trim().toUpperCase();
+    if (!name) return;
+    const st = loadState(); st.teams.push(name); st.results = {}; inp.value = ""; saveState(st);
+  };
+  document.getElementById("btnQuickShuffle").onclick = shuffleTeams;
+  document.getElementById("btnShuffleDrawer").onclick = shuffleTeams;
+  document.getElementById("btnSavePin").onclick = () => {
+    const np = document.getElementById("inpNewPin").value.trim();
+    if (/^\d{4}$/.test(np)) { localStorage.setItem(PIN_KEY, np); document.getElementById("inpNewPin").value = ""; alert("PIN berhasil diubah!"); }
+    else alert("PIN harus 4 digit angka.");
+  };
+  document.getElementById("btnResetScores").onclick = () => { const st = loadState(); st.results = {}; saveState(st); };
+  document.getElementById("btnClearMatchScore").onclick = () => {
+    if (!activeMatchNode) return;
+    const st = loadState(); delete st.results[activeMatchNode.id]; saveState(st);
+    document.getElementById("scoreModal").classList.add("hidden");
+  };
+}
+
+window.addEventListener("resize", () => { if (isFitMode) fitToScreen(); });
+renderAll();
+setTimeout(fitToScreen, 150);

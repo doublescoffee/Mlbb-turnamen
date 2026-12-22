@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+  <title>Admin Panel • MLBB Bracket</title>
+  <link rel="stylesheet" href="style.css?v=8" />
+</head>
+<body data-mode="admin">
+  <div class="pin-overlay" id="pinOverlay">
+    <div class="pin-box">
+      <div class="pin-kicker">PANITIA ACCESS</div>
+      <h2>MASUKKAN PIN ADMIN</h2>
+      <p id="pinHint">Masukkan 4 digit passcode panitia</p>
+      <div class="pin-dots" id="pinDots"><span></span><span></span><span></span><span></span></div>
+      <div class="pin-pad">
+        <button class="num-btn" data-num="1">1</button><button class="num-btn" data-num="2">2</button><button class="num-btn" data-num="3">3</button>
+        <button class="num-btn" data-num="4">4</button><button class="num-btn" data-num="5">5</button><button class="num-btn" data-num="6">6</button>
+        <button class="num-btn" data-num="7">7</button><button class="num-btn" data-num="8">8</button><button class="num-btn" data-num="9">9</button>
+        <button class="num-btn act" id="btnPinClear">C</button><button class="num-btn" data-num="0">0</button><button class="num-btn act" id="btnPinDel">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand-wrap">
+      <span class="badge-admin">🛡️ ADMIN PANEL</span>
+      <h1 id="tourneyTitle">KNOCKOUT STAGE</h1>
+      <p id="tourneySub">Ketuk kotak match untuk input skor</p>
+    </div>
+    <div class="toolbar">
+      <button id="btnOpenDrawer" class="tool-btn gold">⚙️ Kelola</button>
+      <button id="btnQuickShuffle" class="tool-btn">🎲 Acak</button>
+      <button id="btnFit" class="tool-btn active">📱 Fit</button>
+      <button id="btnLandscape" class="tool-btn">🔄 Lanskap</button>
+      <button id="btnZoomOut" class="tool-btn">➖</button>
+      <button id="btnZoomReset" class="tool-btn">100%</button>
+      <button id="btnZoomIn" class="tool-btn">➕</button>
+      <button id="btnExportPng" class="tool-btn">📸 PNG</button>
+    </div>
+  </header>
+
+  <main class="arena-viewport" id="viewport">
+    <div class="scale-holder" id="scaleHolder">
+      <div class="bracket-canvas" id="bracketCanvas">
+        <div class="canvas-header">
+          <div class="canvas-kicker">OFFICIAL TOURNAMENT BRACKET</div>
+          <div class="canvas-title" id="canvasTitle">KNOCKOUT</div>
+        </div>
+        <div class="tree-stage" id="treeStage"></div>
+        <div class="canvas-footer">POWERED BY MLBB BRACKET SYSTEM</div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop hidden" id="drawerBackdrop">
+    <div class="drawer-panel">
+      <div class="drawer-head"><h3>⚙️ KELOLA TURNAMEN</h3><button id="btnCloseDrawer" class="close-btn">✕</button></div>
+      <div class="drawer-body">
+        <div class="sec-card">
+          <label class="sec-label">Judul & Subjudul Turnamen</label>
+          <input type="text" id="inpTitle" class="field-inp" placeholder="Judul Utama" />
+          <input type="text" id="inpSub" class="field-inp" placeholder="Subjudul" />
+          <button id="btnSaveInfo" class="btn-full gold">Simpan Judul</button>
+        </div>
+        <div class="sec-card">
+          <div class="sec-row"><label class="sec-label">Daftar Tim (<span id="teamCount">0</span> Tim)</label><button id="btnShuffleDrawer" class="mini-btn gold">🎲 Acak</button></div>
+          <div class="add-row"><input type="text" id="inpNewTeam" class="field-inp" placeholder="Nama tim baru..." /><button id="btnAddTeam" class="btn-add">+ Tambah</button></div>
+          <div id="teamListAdmin" class="team-list-admin"></div>
+        </div>
+        <div class="sec-card"><label class="sec-label">Format BO per Babak</label><div id="roundBoList" class="round-bo-list"></div></div>
+        <div class="sec-card">
+          <label class="sec-label">Keamanan & Reset</label>
+          <div class="add-row"><input type="password" inputmode="numeric" maxlength="4" id="inpNewPin" class="field-inp" placeholder="PIN Baru (4 digit)" /><button id="btnSavePin" class="btn-add">Ubah PIN</button></div>
+          <button id="btnResetScores" class="btn-full danger">Reset Semua Skor Match</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="scoreModal">
+    <div class="score-dialog">
+      <div class="drawer-head"><h3 id="scoreModalTitle">INPUT SKOR</h3><button id="btnCloseScore" class="close-btn">✕</button></div>
+      <div class="score-teams" id="scoreTeamsLabel">TIM A vs TIM B</div>
+      <div class="score-grid" id="scoreButtons"></div>
+      <button id="btnClearMatchScore" class="btn-full danger" style="margin-top:10px;">Kosongkan Skor Match Ini</button>
+    </div>
+  </div>
+
+  <script src="https://jsdelivr.net"></script>
+  <script src="app.js?v=8"></script>
+</body>
+</html>
