@@ -1,3 +1,17 @@
+import { initializeApp } from "https://gstatic.com";
+import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const fbApp = initializeApp({
+  apiKey: "AIzaSyB6NuhiIuN3xIYAkcPA3t9TkdipcPgbGLw",
+  authDomain: "doubles-coffee-a5cb8.firebaseapp.com",
+  databaseURL: "https://doubles-coffee-a5cb8-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "doubles-coffee-a5cb8"
+});
+const fbDb = getDatabase(fbApp);
+const stateRef = ref(fbDb, "mlbb_tournament/state");
+const pinRef = ref(fbDb, "mlbb_tournament/pin");
+let remotePin = null;
+
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
 const STORAGE_KEY = "mlbb_bracket_state_v1";
 const PIN_KEY = "mlbb_bracket_pin_v1";
@@ -21,12 +35,32 @@ function loadState() {
 
 function saveState(st) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+  set(stateRef, st).catch(() => {});
   renderAll();
 }
 
 function getPin() {
-  return localStorage.getItem(PIN_KEY) || "1234";
+  return remotePin || localStorage.getItem(PIN_KEY) || "1234";
 }
+
+onValue(stateRef, (snap) => {
+  const val = snap.val();
+  if (val && typeof val === "object") {
+    if (!val.roundFormats) val.roundFormats = {};
+    if (!val.results) val.results = {};
+    if (!Array.isArray(val.teams)) val.teams = Object.values(val.teams || {});
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(val));
+    renderAll();
+  }
+});
+
+onValue(pinRef, (snap) => {
+  const p = snap.val();
+  if (p && /^\d{4}$/.test(String(p))) {
+    remotePin = String(p);
+    localStorage.setItem(PIN_KEY, remotePin);
+  }
+});
 
 function buildTreeStructure(teams, roundFormats, results) {
   const rounds = [];
@@ -530,6 +564,8 @@ if (isAdminMode) {
     const np = document.getElementById("inpNewPin").value.trim();
     if (/^\d{4}$/.test(np)) {
       localStorage.setItem(PIN_KEY, np);
+      remotePin = np;
+      set(pinRef, np).catch(() => {});
       document.getElementById("inpNewPin").value = "";
       alert("PIN berhasil diubah!");
     } else {
