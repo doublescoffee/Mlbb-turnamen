@@ -30,7 +30,7 @@ function getPin() {
 function buildTreeStructure(teams, roundFormats, results) {
   const rounds = [];
   let currentEntries = teams.map((name, idx) => ({
-    type: "team", name, seed: idx + 1, yCenter: idx * 78 + 38
+    type: "team", name, seed: idx + 1, yCenter: idx * 78 + 38, hadBye: false
   }));
 
   let rIndex = 0;
@@ -39,39 +39,32 @@ function buildTreeStructure(teams, roundFormats, results) {
     const nodes = [];
     const nextEntries = [];
 
-    if (currentEntries.length % 2 === 1 && currentEntries.length >= 3) {
-      // Pasangkan semua di atas secara normal kecuali 3 terbawah
-      const normalLimit = currentEntries.length - 3;
-      for (let i = 0; i < normalLimit; i += 2) {
-        const a = currentEntries[i];
-        const b = currentEntries[i + 1];
+    if (currentEntries.length % 2 === 1) {
+      // Cari tim dari bawah yang BELUM pernah dapat BYE untuk menunggu di ronde ini
+      let byeIdx = currentEntries.length - 1;
+      while (byeIdx > 0 && currentEntries[byeIdx].hadBye) {
+        byeIdx--;
+      }
+      const byeTeam = currentEntries[byeIdx];
+      const fighters = currentEntries.filter((_, i) => i !== byeIdx);
+
+      for (let i = 0; i < fighters.length; i += 2) {
+        const a = fighters[i];
+        const b = fighters[i + 1];
         const id = `r${rIndex}-m${nodes.length}`;
         const res = results[id] || { s1: null, s2: null };
         const yCenter = (a.yCenter + b.yCenter) / 2;
         const winner = (res.s1 !== null && res.s2 !== null && res.s1 !== res.s2) ? (res.s1 > res.s2 ? a.name : b.name) : null;
         const node = { id, type: "match", round: rIndex, bo, t1: a.name || "TBD", t2: b.name || "TBD", s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b };
         nodes.push(node);
-        nextEntries.push({ type: "matchRef", name: winner || "TBD", yCenter, sourceNode: node });
+        nextEntries.push({ type: "matchRef", name: winner || "TBD", yCenter, sourceNode: node, hadBye: false });
       }
-
-      // 3 terbawah: 2 bertanding dulu di ronde ini, 1 paling bawah menunggu pemenang keduanya di ronde berikutnya
-      const preA = currentEntries[currentEntries.length - 3];
-      const preB = currentEntries[currentEntries.length - 2];
-      const byeTeam = currentEntries[currentEntries.length - 1];
-
-      const preId = `r${rIndex}-m${nodes.length}`;
-      const preRes = results[preId] || { s1: null, s2: null };
-      const preY = (preA.yCenter + preB.yCenter) / 2;
-      const preWin = (preRes.s1 !== null && preRes.s2 !== null && preRes.s1 !== preRes.s2) ? (preRes.s1 > preRes.s2 ? preA.name : preB.name) : null;
-
-      const preNode = { id: preId, type: "match", round: rIndex, bo, t1: preA.name || "TBD", t2: preB.name || "TBD", s1: preRes.s1, s2: preRes.s2, winner: preWin, yCenter: preY, fromA: preA, fromB: preB };
-      nodes.push(preNode);
 
       const passNode = { id: `r${rIndex}-pass`, type: "pass", round: rIndex, name: byeTeam.name || "TBD", yCenter: byeTeam.yCenter, fromA: byeTeam };
       nodes.push(passNode);
-
-      nextEntries.push({ type: "matchRef", name: preWin || "TBD", yCenter: preY, sourceNode: preNode });
-      nextEntries.push({ type: "matchRef", name: byeTeam.name || "TBD", yCenter: byeTeam.yCenter, sourceNode: passNode });
+      // Masukkan tim BYE sesuai posisi aslinya agar langsung bertanding di ronde berikutnya
+      const insertPos = Math.min(nextEntries.length, Math.floor(byeIdx / 2));
+      nextEntries.splice(insertPos, 0, { type: "matchRef", name: byeTeam.name || "TBD", yCenter: byeTeam.yCenter, sourceNode: passNode, hadBye: true });
     } else {
       for (let i = 0; i < currentEntries.length; i += 2) {
         const a = currentEntries[i];
@@ -82,7 +75,7 @@ function buildTreeStructure(teams, roundFormats, results) {
         const winner = (res.s1 !== null && res.s2 !== null && res.s1 !== res.s2) ? (res.s1 > res.s2 ? a.name : b.name) : null;
         const node = { id, type: "match", round: rIndex, bo, t1: a.name || "TBD", t2: b.name || "TBD", s1: res.s1, s2: res.s2, winner, yCenter, fromA: a, fromB: b };
         nodes.push(node);
-        nextEntries.push({ type: "matchRef", name: winner || "TBD", yCenter, sourceNode: node });
+        nextEntries.push({ type: "matchRef", name: winner || "TBD", yCenter, sourceNode: node, hadBye: false });
       }
     }
 
