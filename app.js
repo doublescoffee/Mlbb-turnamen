@@ -278,11 +278,19 @@ document.getElementById("btnZoomOut").onclick = () => { isFitMode = false; btnFi
 document.getElementById("btnZoomReset").onclick = () => { isFitMode = false; btnFit.classList.remove("active"); updateScrollLock(); applyZoom(1); };
 
 document.getElementById("btnExportPng").onclick = async () => {
+  if (!window.html2canvas) {
+    await new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = "https://" + "cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";
+      s.onload = res; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
   const prev = zoomLevel;
   canvasEl.style.transform = "scale(1)";
   holderEl.style.width = `${canvasEl.scrollWidth}px`;
   holderEl.style.height = `${canvasEl.scrollHeight}px`;
-  const canvas = await html2canvas(canvasEl, { backgroundColor: "#071316", scale: 2 });
+  const canvas = await window.html2canvas(canvasEl, { backgroundColor: "#071316", scale: 2 });
   applyZoom(prev);
   const link = document.createElement("a");
   link.download = "mlbb-bracket.png";
