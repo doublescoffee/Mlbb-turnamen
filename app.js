@@ -122,7 +122,8 @@ function renderBracket() {
   stage.style.width = `${totalWidth}px`;
   stage.style.height = `${maxY}px`;
 
-  const svg = document.createElementNS("http://w3.org", "svg");
+  const SVG_NS = "http://" + "www.w3.org/2000/svg";
+  const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("class", "connector-svg");
   svg.setAttribute("width", totalWidth);
   svg.setAttribute("height", maxY);
@@ -224,7 +225,7 @@ function renderBracket() {
 }
 
 function drawElbow(svg, x1, y1, midX, y2, x2, isWin) {
-  const path = document.createElementNS("http://w3.org", "path");
+  const path = document.createElementNS(SVG_NS, "path");
   const d = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
   path.setAttribute("d", d);
   path.setAttribute("fill", "none");
@@ -234,7 +235,7 @@ function drawElbow(svg, x1, y1, midX, y2, x2, isWin) {
 }
 
 function drawStraight(svg, x1, y, x2, isWin) {
-  const line = document.createElementNS("http://w3.org", "line");
+  const line = document.createElementNS(SVG_NS, "line");
   line.setAttribute("x1", x1);
   line.setAttribute("y1", y);
   line.setAttribute("x2", x2);
@@ -245,29 +246,64 @@ function drawStraight(svg, x1, y, x2, isWin) {
 }
 
 let zoomLevel = 1;
+let isFitMode = true;
 const canvasEl = document.getElementById("bracketCanvas");
-document.getElementById("btnZoomIn").onclick = () => {
-  zoomLevel = Math.min(1.8, +(zoomLevel + 0.15).toFixed(2));
+const holderEl = document.getElementById("scaleHolder");
+const viewportEl = document.getElementById("viewport");
+const btnFit = document.getElementById("btnFit");
+
+function applyZoom(scale) {
+  zoomLevel = scale;
   canvasEl.style.transform = `scale(${zoomLevel})`;
+  holderEl.style.width = `${canvasEl.offsetWidth * zoomLevel}px`;
+  holderEl.style.height = `${canvasEl.offsetHeight * zoomLevel}px`;
+  document.getElementById("btnZoomReset").textContent = `${Math.round(zoomLevel * 100)}%`;
+}
+
+function fitToScreen() {
+  isFitMode = true;
+  btnFit.classList.add("active");
+  canvasEl.style.transform = "scale(1)";
+  const availW = viewportEl.clientWidth - 24;
+  const fullW = canvasEl.offsetWidth;
+  const fitScale = Math.min(1, +(availW / fullW).toFixed(3));
+  applyZoom(fitScale);
+}
+
+btnFit.onclick = fitToScreen;
+
+document.getElementById("btnZoomIn").onclick = () => {
+  isFitMode = false;
+  btnFit.classList.remove("active");
+  applyZoom(Math.min(1.6, +(zoomLevel + 0.12).toFixed(2)));
 };
 document.getElementById("btnZoomOut").onclick = () => {
-  zoomLevel = Math.max(0.55, +(zoomLevel - 0.15).toFixed(2));
-  canvasEl.style.transform = `scale(${zoomLevel})`;
+  isFitMode = false;
+  btnFit.classList.remove("active");
+  applyZoom(Math.max(0.3, +(zoomLevel - 0.12).toFixed(2)));
 };
 document.getElementById("btnZoomReset").onclick = () => {
-  zoomLevel = 1;
-  canvasEl.style.transform = "scale(1)";
+  isFitMode = false;
+  btnFit.classList.remove("active");
+  applyZoom(1);
 };
 
 document.getElementById("btnExportPng").onclick = async () => {
-  const prevTransform = canvasEl.style.transform;
+  const prevScale = zoomLevel;
   canvasEl.style.transform = "scale(1)";
+  holderEl.style.width = `${canvasEl.offsetWidth}px`;
+  holderEl.style.height = `${canvasEl.offsetHeight}px`;
   const canvas = await html2canvas(canvasEl, { backgroundColor: "#071316", scale: 2 });
-  canvasEl.style.transform = prevTransform;
+  applyZoom(prevScale);
   const link = document.createElement("a");
   link.download = "mlbb-bracket.png";
   link.href = canvas.toDataURL("image/png");
   link.click();
 };
 
+window.addEventListener("resize", () => {
+  if (isFitMode) fitToScreen();
+});
+
 renderBracket();
+setTimeout(fitToScreen, 50);
