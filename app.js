@@ -69,14 +69,19 @@ function getPin() {
   return remotePin || localStorage.getItem(PIN_KEY) || "1234";
 }
 
+let hasRemoteData = false;
 onValue(stateRef, (snap) => {
   const val = snap.val();
-  if (val && typeof val === "object") {
+  if (val && typeof val === "object" && val.teams) {
+    hasRemoteData = true;
     if (!val.roundFormats) val.roundFormats = {};
     if (!val.results) val.results = {};
     if (!Array.isArray(val.teams)) val.teams = Object.values(val.teams || {});
     localStorage.setItem(STORAGE_KEY, JSON.stringify(val));
     renderAll();
+  } else if (isAdminMode && !hasRemoteData) {
+    // Dorong data lokal admin pertama kali ke Firebase agar publik langsung sama
+    set(stateRef, loadState()).catch(() => {});
   }
 });
 
@@ -325,25 +330,36 @@ function drawStraight(svg, x1, y, x2, isWin) {
 }
 
 let zoomLevel = 1, isLandscapeMode = false, isManualZoom = false;
+let panX = 0, panY = 0;
 const canvasEl = document.getElementById("bracketCanvas");
 const holderEl = document.getElementById("scaleHolder");
 const viewportEl = document.getElementById("viewport");
 const btnPortrait = document.getElementById("btnPortrait");
 const btnLandscape = document.getElementById("btnLandscape");
 
-function applyZoom(scale) {
-  zoomLevel = Math.max(0.25, Math.min(2.0, scale));
-  canvasEl.style.transform = `scale(${zoomLevel})`;
-  const w = canvasEl.scrollWidth || 860;
-  const h = canvasEl.scrollHeight || 460;
-  holderEl.style.width = `${Math.round(w * zoomLevel)}px`;
-  holderEl.style.height = `${Math.round(h * zoomLevel)}px`;
+function updateTransform() {
+  canvasEl.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
   const lbl = document.getElementById("zoomLabel");
   if (lbl) lbl.textContent = `${Math.round(zoomLevel * 100)}%`;
 }
 
+function applyZoom(scale) {
+  zoomLevel = Math.max(0.25, Math.min(2.5, scale));
+  const w = canvasEl.scrollWidth || 860;
+  const h = canvasEl.scrollHeight || 460;
+  holderEl.style.width = `${Math.round(w * zoomLevel)}px`;
+  holderEl.style.height = `${Math.round(h * zoomLevel)}px`;
+  if (!isManualZoom) {
+    panX = 0;
+    panY = 0;
+  }
+  updateTransform();
+}
+
 function fitToScreen() {
-  canvasEl.style.transform = "scale(1)";
+  panX = 0;
+  panY = 0;
+  canvasEl.style.transform = "translate(0px, 0px) scale(1)";
   const fullW = canvasEl.scrollWidth || 860;
   const fullH = canvasEl.scrollHeight || 460;
 
@@ -395,8 +411,8 @@ async function setLandscape(active) {
 
 if (btnPortrait) btnPortrait.onclick = () => { isManualZoom = false; setLandscape(false); };
 if (btnLandscape) btnLandscape.onclick = () => { isManualZoom = false; setLandscape(true); };
-document.getElementById("btnZoomIn").onclick = () => { isManualZoom = true; applyZoom(+(zoomLevel + 0.12).toFixed(2)); };
-document.getElementById("btnZoomOut").onclick = () => { isManualZoom = true; applyZoom(+(zoomLevel - 0.12).toFixed(2)); };
+document.getElementById("btnZoomIn").onclick = () => { isManualZoom = true; applyZoom(+(zoomLevel + 0.15).toFixed(2)); };
+document.getElementById("btnZoomOut").onclick = () => { isManualZoom = true; applyZoom(+(zoomLevel - 0.15).toFixed(2)); };
 document.getElementById("btnZoomReset").onclick = () => { isManualZoom = false; fitToScreen(); };
 
 document.getElementById("btnExportPng").onclick = async () => {
@@ -408,15 +424,16 @@ document.getElementById("btnExportPng").onclick = async () => {
       document.head.appendChild(s);
     });
   }
-  const prev = zoomLevel;
+  const prevZ = zoomLevel, prevX = panX, prevY = panY;
   const wasForced = document.body.classList.contains("forced-landscape");
   document.body.classList.remove("forced-landscape");
-  canvasEl.style.transform = "scale(1)";
+  canvasEl.style.transform = "translate(0px, 0px) scale(1)";
   holderEl.style.width = `${canvasEl.scrollWidth}px`;
   holderEl.style.height = `${canvasEl.scrollHeight}px`;
   const canvas = await window.html2canvas(canvasEl, { backgroundColor: "#071316", scale: 2 });
   if (wasForced) document.body.classList.add("forced-landscape");
-  applyZoom(prev);
+  zoomLevel = prevZ; panX = prevX; panY = prevY;
+  applyZoom(prevZ);
   const link = document.createElement("a");
   link.download = "mlbb-bracket.png";
   link.href = canvas.toDataURL("image/png");
@@ -613,17 +630,24 @@ if (isAdminMode) {
 }
 
 
-let pinchStartDist = 0;
-let pinchStartZoom = 1;
+let pinchStartDist = 0, pinchStartZoom = 1;
+let dragStartX = 0, dragStartY = 0, startPanX = 0, startPanY = 0, isDraggingPan = false;
 
 viewportEl.addEventListener("touchstart", (e) => {
   if (e.touches.length === 2) {
     e.preventDefault();
+    isDraggingPan = false;
     const dx = e.touches[0].clientX - e.touches[1].clientX;
     const dy = e.touches[0].clientY - e.touches[1].clientY;
     pinchStartDist = Math.hypot(dx, dy);
     pinchStartZoom = zoomLevel;
     isManualZoom = true;
+  } else if (e.touches.length === 1 && isManualZoom) {
+    isDraggingPan = true;
+    dragStartX = e.touches[0].clientX;
+    dragStartY = e.touches[0].clientY;
+    startPanX = panX;
+    startPanY = panY;
   }
 }, { passive: false });
 
@@ -633,15 +657,25 @@ viewportEl.addEventListener("touchmove", (e) => {
     const dx = e.touches[0].clientX - e.touches[1].clientX;
     const dy = e.touches[0].clientY - e.touches[1].clientY;
     const dist = Math.hypot(dx, dy);
-    const nextZoom = +(pinchStartZoom * (dist / pinchStartDist)).toFixed(3);
-    applyZoom(nextZoom);
+    applyZoom(+(pinchStartZoom * (dist / pinchStartDist)).toFixed(3));
+  } else if (e.touches.length === 1 && isDraggingPan && isManualZoom) {
+    e.preventDefault();
+    const dx = e.touches[0].clientX - dragStartX;
+    const dy = e.touches[0].clientY - dragStartY;
+    if (document.body.classList.contains("forced-landscape")) {
+      panX = startPanX + dy;
+      panY = startPanY - dx;
+    } else {
+      panX = startPanX + dx;
+      panY = startPanY + dy;
+    }
+    updateTransform();
   }
 }, { passive: false });
 
 viewportEl.addEventListener("touchend", (e) => {
-  if (e.touches.length < 2) {
-    pinchStartDist = 0;
-  }
+  if (e.touches.length < 2) pinchStartDist = 0;
+  if (e.touches.length === 0) isDraggingPan = false;
 });
 
 window.addEventListener("resize", () => { fitToScreen(); });
