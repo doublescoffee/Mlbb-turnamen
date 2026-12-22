@@ -16,7 +16,7 @@ let hasRemoteData = false;
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
 const STORAGE_KEY = "mlbb_bracket_clean_v1";
 const PIN_KEY = "mlbb_bracket_pin_v1";
-const APP_VERSION = "51";
+const APP_VERSION = "52";
 
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
@@ -165,12 +165,19 @@ function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
   return { rounds, champion: currentEntries[0] || null };
 }
 
-function getRoundName(rIdx, totalRounds) {
+function getRoundName(rIdx, totalRounds, teamCount = 8) {
   const diff = totalRounds - 1 - rIdx;
   if (diff === 0) return "GRAND FINAL";
   if (diff === 1) return "SEMIFINAL";
-  if (diff === 2) return "8 BESAR";
-  if (diff === 3) return "16 BESAR";
+  if (diff === 2) {
+    if (rIdx === 0 && teamCount < 8) return "ROUND 1";
+    return "8 BESAR";
+  }
+  if (diff === 3) {
+    if (rIdx === 0 && teamCount < 16) return "ROUND 1";
+    return "16 BESAR";
+  }
+  if (rIdx === 0) return "ROUND 1";
   return `ROUND ${rIdx + 1}`;
 }
 
@@ -208,8 +215,10 @@ window.focusRound = (roundTarget, smooth = true) => {
 
   if (roundTarget === "ALL") {
     const rawFit = Math.min(1, availW / fullW, availH / fullH);
-    minFitZoom = Math.max(0.28, +rawFit.toFixed(3));
+    minFitZoom = Math.max(0.22, +rawFit.toFixed(3));
     zoomLevel = minFitZoom;
+    panX = 0;
+    panY = 0;
     updateTransform();
     return;
   }
@@ -282,7 +291,7 @@ function renderBracket() {
   if (navBar) {
     let navHtml = `<button class="rnav-btn ${activeRoundFocus === "ALL" ? "active" : ""}" data-r="ALL" onclick="window.focusRound('ALL', true)">SEMUA</button>`;
     rounds.forEach((r, idx) => {
-      const rTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(idx, rounds.length);
+      const rTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(idx, rounds.length, activeTeams.length);
       navHtml += `<button class="rnav-btn ${String(activeRoundFocus) === String(idx) ? "active" : ""}" data-r="${idx}" onclick="window.focusRound(${idx}, true)">${rTitle}</button>`;
     });
     navHtml += `<button class="rnav-btn ${String(activeRoundFocus) === String(rounds.length) ? "active" : ""}" data-r="${rounds.length}" onclick="window.focusRound(${rounds.length}, true)">🏆 JUARA</button>`;
@@ -304,7 +313,7 @@ function renderBracket() {
 
   rounds.forEach((round, rIdx) => {
     const x = rIdx * colWidth;
-    const roundTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(rIdx, rounds.length);
+    const roundTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(rIdx, rounds.length, activeTeams.length);
 
     round.nodes.forEach((node) => {
       if (node.type === "match") {
@@ -558,7 +567,7 @@ function renderAdminDrawer() {
   rounds.forEach((r, idx) => {
     const row = document.createElement("div");
     row.className = "bo-row";
-    row.innerHTML = `<strong>${getRoundName(idx, rounds.length)}</strong>`;
+    row.innerHTML = `<strong>${getRoundName(idx, rounds.length, activeTeams.length)}</strong>`;
     const opts = document.createElement("div");
     opts.className = "bo-opts";
     ["BO1", "BO3", "BO5"].forEach(fmt => {
