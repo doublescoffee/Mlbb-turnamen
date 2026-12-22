@@ -152,7 +152,8 @@ function buildTreeStructure(teams, roundFormats, results) {
       const t = entries[i];
       const passNode = { id: `r0-pass-${i}`, type: "pass", round: 0, name: t.name, yCenter: t.yCenter, fromA: t };
       nodes.push(passNode);
-      currentEntries.push({ type: "matchRef", name: t.name, yCenter: t.yCenter, sourceNode: passNode });
+      const isRealTeam = !/^TIM \d+$/.test(t.name);
+      currentEntries.push({ type: "matchRef", name: isRealTeam ? t.name : "MENUNGGU", yCenter: t.yCenter, sourceNode: passNode });
     }
 
     // Tim-tim terbawah bertanding di babak penyaringan agar sisa peserta pas kelipatan 2
@@ -276,12 +277,12 @@ function renderBracket() {
 
         box.innerHTML = `
           <div class="match-label">MATCH ${matchCounter++} • ${roundTitle}</div>
-          <div class="team-row ${w1 ? "winner" : w2 ? "loser" : ""} ${node.t1 === "TBD" ? "tbd" : ""}">
-            <span class="team-name">${node.t1}</span>
+          <div class="team-row ${w1 ? "winner" : w2 ? "loser" : ""} ${(node.t1 === "TBD" || node.t1 === "MENUNGGU") ? "tbd" : ""}">
+            <span class="team-name">${node.t1 === "TBD" ? "MENUNGGU" : node.t1}</span>
             <span class="team-score">${node.s1 !== null ? node.s1 : "-"}</span>
           </div>
-          <div class="team-row ${w2 ? "winner" : w1 ? "loser" : ""} ${node.t2 === "TBD" ? "tbd" : ""}">
-            <span class="team-name">${node.t2}</span>
+          <div class="team-row ${w2 ? "winner" : w1 ? "loser" : ""} ${(node.t2 === "TBD" || node.t2 === "MENUNGGU") ? "tbd" : ""}">
+            <span class="team-name">${node.t2 === "TBD" ? "MENUNGGU" : node.t2}</span>
             <span class="team-score">${node.s2 !== null ? node.s2 : "-"}</span>
           </div>
         `;
@@ -296,7 +297,7 @@ function renderBracket() {
         solo.className = "solo-node";
         solo.style.left = `${x}px`;
         solo.style.top = `${node.yCenter - 16}px`;
-        solo.innerHTML = `<div class="match-label">SEED #${node.fromA.seed}</div><div class="solo-card"><span class="team-name">${node.name}</span></div>`;
+        solo.innerHTML = `<div class="match-label">POSISI #${node.fromA.seed}</div><div class="solo-card"><span class="team-name">${node.name}</span></div>`;
         stage.appendChild(solo);
         node.xRight = x + cardWidth;
         node.yAnchor = node.yCenter + 6;
@@ -773,7 +774,7 @@ renderAll();
 setTimeout(fitToScreen, 150);
 
 
-const APP_VERSION = "29";
+const APP_VERSION = "30";
 async function checkAppUpdate() {
   try {
     const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
