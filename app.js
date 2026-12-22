@@ -253,10 +253,12 @@ const viewportEl = document.getElementById("viewport");
 const btnFit = document.getElementById("btnFit");
 
 function applyZoom(scale) {
-  zoomLevel = scale;
+  zoomLevel = Math.max(0.28, scale);
   canvasEl.style.transform = `scale(${zoomLevel})`;
-  holderEl.style.width = `${canvasEl.offsetWidth * zoomLevel}px`;
-  holderEl.style.height = `${canvasEl.offsetHeight * zoomLevel}px`;
+  const w = canvasEl.scrollWidth || 860;
+  const h = canvasEl.scrollHeight || 460;
+  holderEl.style.width = `${Math.round(w * zoomLevel)}px`;
+  holderEl.style.height = `${Math.round(h * zoomLevel)}px`;
   document.getElementById("btnZoomReset").textContent = `${Math.round(zoomLevel * 100)}%`;
 }
 
@@ -265,7 +267,7 @@ function fitToScreen() {
   btnFit.classList.add("active");
   canvasEl.style.transform = "scale(1)";
   const availW = viewportEl.clientWidth - 24;
-  const fullW = canvasEl.offsetWidth;
+  const fullW = canvasEl.scrollWidth || 860;
   const fitScale = Math.min(1, +(availW / fullW).toFixed(3));
   applyZoom(fitScale);
 }
@@ -306,4 +308,4 @@ window.addEventListener("resize", () => {
 });
 
 renderBracket();
-setTimeout(fitToScreen, 50);
+fitToScreen(); setTimeout(fitToScreen, 200);
