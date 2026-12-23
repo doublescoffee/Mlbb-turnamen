@@ -551,6 +551,7 @@ function renderBracket() {
         if (canScore) box.onclick = () => openScoreDialog(node, roundTitle);
         stage.appendChild(box);
         node.xRight = x + cardWidth;
+        node.xExit = x + cardWidth;
         node.yAnchor = node.yCenter - 2;
       } else if (node.type === "pass") {
         node.xRight = x;
@@ -1090,8 +1091,38 @@ if (isAdminMode) {
     const b = document.getElementById("btnSaveInfo"); b.textContent = "✅ Tersimpan!";
     setTimeout(() => b.textContent = "Simpan Judul", 1100);
   };
-  document.getElementById("btnModeSingle").onclick = () => { const s = loadState(); s.bracketMode = "single"; s.results = {}; saveState(s); };
-  document.getElementById("btnModeSplit").onclick = () => { const s = loadState(); s.bracketMode = "split"; s.results = {}; saveState(s); };
+  window.setBracketMode = (mode) => {
+    const s = loadState();
+    if (mode === "single" && s.bracketMode === "split" && s.registeredTeamsB && s.registeredTeamsB.length > 0) {
+      s.registeredTeamsB.forEach((tm, idx) => {
+        if (!s.registeredTeams.includes(tm)) {
+          s.registeredTeams.push(tm);
+          s.slots.push((s.slotsB && s.slotsB[idx]) || "");
+        }
+      });
+      s.registeredTeamsB = [];
+      s.slotsB = [];
+    } else if (mode === "split" && s.bracketMode !== "split" && (!s.registeredTeamsB || s.registeredTeamsB.length === 0) && s.registeredTeams.length >= 4) {
+      const half = Math.ceil(s.registeredTeams.length / 2);
+      s.registeredTeamsB = s.registeredTeams.slice(half);
+      s.slotsB = s.slots.slice(half);
+      s.registeredTeams = s.registeredTeams.slice(0, half);
+      s.slots = s.slots.slice(0, half);
+    }
+    s.bracketMode = mode;
+    s.results = {};
+    adminTarget = "A";
+    currentBracketTab = "A";
+    activeRoundFocus = "ALL";
+    isManualZoom = false;
+    saveState(s);
+    setTimeout(() => {
+      if (mode === "split") focusSplitZone("ALL", true);
+      else focusRound("ALL", true);
+    }, 60);
+  };
+  document.getElementById("btnModeSingle").onclick = () => window.setBracketMode("single");
+  document.getElementById("btnModeSplit").onclick = () => window.setBracketMode("split");
   document.getElementById("btnAddTeam").onclick = () => {
     const inp = document.getElementById("inpNewTeam");
     const name = inp.value.trim().toUpperCase();
