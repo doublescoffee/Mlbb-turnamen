@@ -7,7 +7,7 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>Admin Panel • MLBB Bracket</title>
-  <link id="dynCss" rel="stylesheet" href="style.css?v=72" />
+  <link id="dynCss" rel="stylesheet" href="style.css?v=73" />
 <script>if(sessionStorage.getItem("mlbb_admin_unlocked")==="1"){document.documentElement.classList.add("admin-unlocked");}</script>
 </head>
 <body data-mode="admin">
@@ -159,7 +159,7 @@
     (async function(){
       let v = Date.now();
       try { const r = await fetch("version.json?t=" + v, { cache: "no-store" }); const d = await r.json(); if (d && d.version) v = d.version; } catch(e){}
-      document.getElementById("dynCss").href = "style.css?v=" + v;
+      const cssEl = document.getElementById("dynCss"); if (!cssEl.href.endsWith("style.css?v=" + v)) cssEl.href = "style.css?v=" + v;
       const s = document.createElement("script"); s.type = "module"; s.src = "app.js?v=" + v; document.body.appendChild(s);
     })();
   </script>

@@ -1128,9 +1128,18 @@ if (isAdminMode) {
   document.getElementById("btnClearMatchScore").onclick = () => { if (!activeMatchNode) return; const s = loadState(); delete s.results[activeMatchNode.id]; saveState(s); document.getElementById("scoreModal").classList.add("hidden"); };
 }
 
+let lastRenderedJson = "";
 onValue(stateRef, (snap) => {
   const val = snap.val();
-  if (val && typeof val === "object") { hasRemoteData = true; localStorage.setItem(STORAGE_KEY, JSON.stringify(normalizeState(val))); renderAll(); }
+  if (val && typeof val === "object") {
+    hasRemoteData = true;
+    const normStr = JSON.stringify(normalizeState(val));
+    if (normStr !== lastRenderedJson) {
+      lastRenderedJson = normStr;
+      localStorage.setItem(STORAGE_KEY, normStr);
+      renderAll();
+    }
+  }
   else if (isAdminMode && !hasRemoteData) { set(stateRef, loadState()).catch(() => {}); }
 });
 onValue(pinRef, (snap) => { const p = snap.val(); if (p && /^\d{4}$/.test(String(p))) { remotePin = String(p); localStorage.setItem(PIN_KEY, remotePin); } });
