@@ -77,7 +77,7 @@ window.pressPin = (num) => {
   syncPinDots();
   if (globalPinBuf.length === 4) {
     if (globalPinBuf === getPin()) {
-      localStorage.setItem("mlbb_admin_unlocked", "1"); sessionStorage.setItem("mlbb_admin_unlocked", "1"); document.documentElement.classList.add("admin-unlocked");
+      sessionStorage.setItem("mlbb_admin_unlocked", "1"); document.documentElement.classList.add("admin-unlocked");
       document.getElementById("pinOverlay").classList.add("hidden");
       renderAdminDrawer();
       document.getElementById("drawerBackdrop").classList.remove("hidden");
@@ -1178,7 +1178,7 @@ onValue(pinRef, (snap) => { const p = snap.val(); if (p && /^\d{4}$/.test(String
 const btnForceRefresh = document.getElementById("btnForceRefresh");
 if (btnForceRefresh) btnForceRefresh.onclick = () => { const u = new URL(window.location.href); u.searchParams.set("v", Date.now()); window.location.replace(u.toString()); };
 
-if (isAdminMode && (localStorage.getItem("mlbb_admin_unlocked") === "1" || sessionStorage.getItem("mlbb_admin_unlocked") === "1")) {
+if (isAdminMode && (sessionStorage.getItem("mlbb_admin_unlocked") === "1")) {
   const po = document.getElementById("pinOverlay"); if (po) po.classList.add("hidden");
   if (sessionStorage.getItem("mlbb_drawer_closed") === "1") { const dr = document.getElementById("drawerBackdrop"); if (dr) dr.classList.add("hidden"); }
 }
