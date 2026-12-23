@@ -7,7 +7,7 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>Admin Panel • MLBB Bracket</title>
-  <link id="dynCss" rel="stylesheet" href="style.css?v=68" />
+  <link id="dynCss" rel="stylesheet" href="style.css?v=70" />
 </head>
 <body data-mode="admin">
   <div class="pin-overlay" id="pinOverlay">
@@ -68,9 +68,10 @@
       <div class="drawer-body">
         <div class="sec-card">
           <label class="sec-label">Tampilan Layar & Zoom (<span id="zoomLabel">100%</span>)</label>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-            <button id="btnPortrait" class="btn-full gold">📱 Potret</button>
-            <button id="btnLandscape" class="btn-full dark-btn">🔄 Lanskap Miring</button>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
+                        <button type="button" id="btnPortrait" class="btn-full gold" onclick="window.setScreenMode && window.setScreenMode('portrait')">📱 Potret</button>
+            <button type="button" id="btnLandscape" class="btn-full dark-btn" onclick="window.setScreenMode && window.setScreenMode('landscape-slim')">🔄 Lanskap Tipis</button>
+            <button type="button" id="btnLandscapeFull" class="btn-full dark-btn" onclick="window.setScreenMode && window.setScreenMode('landscape-full')">⛶ Lanskap Full</button>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
             <button id="btnZoomOut" class="btn-full dark-btn">➖ Zoom</button>

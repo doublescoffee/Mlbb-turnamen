@@ -175,3 +175,15 @@ body.forced-landscape .stage-frame {
 .dark-pill { background: #102429; color: #f3e5ab; border: 1px solid rgba(212, 180, 117, 0.45); }
 .rules-box { background: #091619; border: 1px solid rgba(212, 180, 117, 0.3); border-radius: 8px; padding: 12px; font-size: 12px; line-height: 1.55; color: #e8ecef; white-space: pre-wrap; -webkit-user-select: text !important; user-select: text !important; }
 .rules-box strong { color: #f3e5ab; }
+
+body.forced-landscape .fixed-top-header {
+  padding: 4px 12px 2px 12px !important; display: flex !important; flex-direction: row !important;
+  align-items: center !important; justify-content: space-between !important; gap: 8px !important;
+}
+body.forced-landscape .header-row-top, body.forced-landscape .canvas-kicker { display: none !important; }
+body.forced-landscape .canvas-title { font-size: 14px !important; letter-spacing: 1px !important; white-space: nowrap !important; }
+body.forced-landscape .nav-bar-wrap { margin-top: 0 !important; }
+body.forced-landscape .rnav-btn { padding: 3px 7px !important; font-size: 9px !important; }
+body.forced-landscape .fixed-bottom-footer { padding: 2px 10px 3px 10px !important; }
+body.forced-landscape .canvas-footer { font-size: 7px !important; letter-spacing: 0.8px !important; }
+body.landscape-full-mode .fixed-top-header, body.landscape-full-mode .fixed-bottom-footer { display: none !important; }
