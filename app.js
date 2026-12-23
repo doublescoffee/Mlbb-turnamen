@@ -21,7 +21,8 @@ const APP_VERSION = "59";
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
   subtitle: "MLBB TOURNAMENT • ALL MATCH BO3",
-  poweredBy: "POWERED BY MLBB BRACKET SYSTEM",
+  poweredBy: "POWERED BY DOUBLE'S COFFEE TOURNAMENT",
+  rulesText: "*RULES & PERATURAN TURNAMEN MLBB*\n*DOUBLE' S COFFEE TOURNAMENT* ☕🔥\n\n*1. SYARAT & KOMPOSISI TIM*\n• 1 tim terdiri dari 5 pemain inti (wajib) dan maks. 1 pemain cadangan (opsional).\n• Wajib menggunakan akun (ID & Nickname) sesuai yang didaftarkan.\n• Dilarang menggunakan nama tim/nickname berbau SARA, kata kasar, atau pornografi.\n• Wajib bermain menggunakan Smartphone (HP). Dilarang menggunakan Tablet/iPad atau Emulator.\n• Dilarang menggunakan pemain joki/tidak terdaftar.\n\n*2. SISTEM & FORMAT PERTANDINGAN*\n• Mode: Custom – Draft Pick (5v5)\n• All Tier Rank & All Skin ON\n• Babak Penyisihan: Single Elimination (BO1)\n• Semifinal: Best of 3 (BO3)\n• Grand Final: Best of 3 (BO3) / Best of 5 (BO5)\n\n*3. PERATURAN TEKNIS & IN-GAME*\n• Koneksi internet, charger, headset, dan perlengkapan pribadi menjadi tanggung jawab masing-masing pemain.\n• Dilarang melakukan Chat All / Radio All yang bersifat provokatif, mengejek, atau menghina lawan.\n• Taunting menggunakan Recall / Emote diperbolehkan selama masih dalam batas wajar.\n• Pause Game:\n  - Babak Penyisihan: *3x pause*\n  - Semifinal & Final: Maks. 5x pause per tim (maks. 2 menit) jika ada kendala teknis, dengan konfirmasi wasit/panitia.\n\n*4. KETERLAMBATAN & SANKSI*\n• Setiap tim wajib hadir dan standby di lokasi/room 15-20 menit sebelum jadwal match.\n• Toleransi keterlambatan maksimal *15-20 menit* dari jadwal. Lebih dari itu, tim dinyatakan kalah *WO (Walk Out)*.\n• Segala bentuk kecurangan (cheat, map hack, script ilegal, atau sengaja memanfaatkan bug) akan langsung dikenakan sanksi *DISKUALIFIKASI*.\n• Keputusan wasit dan panitia bersifat mutlak serta tidak dapat diganggu gugat.\n\nRekomendasi provider : Telkom & M3\n\nJadwal technical meeting sabtu, 26 Desember 2026. Jam 15.00 wib harus sudah di tempat\n\nSelamat bertanding dan junjung tinggi sportivitas! 🏆☕\n*Salam Hangat, Panitia Double' S Coffee Tournament*",
   bracketMode: "single",
   isFinalBracket: false,
   registeredTeams: [],
@@ -714,8 +715,61 @@ document.getElementById("btnExportPng").onclick = async () => {
   const link = document.createElement("a"); link.download = "mlbb-bracket.png"; link.href = canvas.toDataURL("image/png"); link.click();
 };
 
+
+const DEFAULT_RULES_TEXT = "*RULES & PERATURAN TURNAMEN MLBB*\n*DOUBLE' S COFFEE TOURNAMENT* ☕🔥\n\n*1. SYARAT & KOMPOSISI TIM*\n• 1 tim terdiri dari 5 pemain inti (wajib) dan maks. 1 pemain cadangan (opsional).\n• Wajib menggunakan akun (ID & Nickname) sesuai yang didaftarkan.\n• Dilarang menggunakan nama tim/nickname berbau SARA, kata kasar, atau pornografi.\n• Wajib bermain menggunakan Smartphone (HP). Dilarang menggunakan Tablet/iPad atau Emulator.\n• Dilarang menggunakan pemain joki/tidak terdaftar.\n\n*2. SISTEM & FORMAT PERTANDINGAN*\n• Mode: Custom – Draft Pick (5v5)\n• All Tier Rank & All Skin ON\n• Babak Penyisihan: Single Elimination (BO1)\n• Semifinal: Best of 3 (BO3)\n• Grand Final: Best of 3 (BO3) / Best of 5 (BO5)\n\n*3. PERATURAN TEKNIS & IN-GAME*\n• Koneksi internet, charger, headset, dan perlengkapan pribadi menjadi tanggung jawab masing-masing pemain.\n• Dilarang melakukan Chat All / Radio All yang bersifat provokatif, mengejek, atau menghina lawan.\n• Taunting menggunakan Recall / Emote diperbolehkan selama masih dalam batas wajar.\n• Pause Game:\n  - Babak Penyisihan: *3x pause*\n  - Semifinal & Final: Maks. 5x pause per tim (maks. 2 menit) jika ada kendala teknis, dengan konfirmasi wasit/panitia.\n\n*4. KETERLAMBATAN & SANKSI*\n• Setiap tim wajib hadir dan standby di lokasi/room 15-20 menit sebelum jadwal match.\n• Toleransi keterlambatan maksimal *15-20 menit* dari jadwal. Lebih dari itu, tim dinyatakan kalah *WO (Walk Out)*.\n• Segala bentuk kecurangan (cheat, map hack, script ilegal, atau sengaja memanfaatkan bug) akan langsung dikenakan sanksi *DISKUALIFIKASI*.\n• Keputusan wasit dan panitia bersifat mutlak serta tidak dapat diganggu gugat.\n\nRekomendasi provider : Telkom & M3\n\nJadwal technical meeting sabtu, 26 Desember 2026. Jam 15.00 wib harus sudah di tempat\n\nSelamat bertanding dan junjung tinggi sportivitas! 🏆☕\n*Salam Hangat, Panitia Double' S Coffee Tournament*";
+
+window.openPubTeams = () => {
+  const st = loadState();
+  const body = document.getElementById("pubTeamsBody");
+  if (!body) return;
+  const isSp = st.bracketMode === "split";
+  let html = "";
+
+  const renderGroup = (title, regArr, slotArr) => {
+    let g = `<div class="sec-card"><label class="sec-label">${title} (${regArr.length} Tim)</label>`;
+    if (!regArr.length) {
+      g += `<div style="font-size:12px;color:#8b999e;padding:6px 0;">Belum ada tim terdaftar.</div>`;
+    } else {
+      g += `<div style="display:flex;flex-direction:column;gap:5px;">`;
+      regArr.forEach((tm, i) => {
+        const sIdx = slotArr.indexOf(tm);
+        const badge = sIdx >= 0
+          ? `<span style="color:#4ade80;font-size:10px;font-weight:800;">✅ Slot #${sIdx + 1}</span>`
+          : `<span style="color:#f3e5ab;font-size:10px;font-weight:700;">⏳ Menunggu Undian</span>`;
+        g += `<div class="team-item-row"><span>${i + 1}. ${tm}</span>${badge}</div>`;
+      });
+      g += `</div>`;
+    }
+    return g + `</div>`;
+  };
+
+  if (isSp) {
+    html += renderGroup("📅 BRACKET A (HARI 1)", st.registeredTeams || [], st.slots || []);
+    html += renderGroup("📅 BRACKET B (HARI 2)", st.registeredTeamsB || [], st.slotsB || []);
+  } else {
+    html += renderGroup("DAFTAR PESERTA TERDAFTAR", st.registeredTeams || [], st.slots || []);
+  }
+  body.innerHTML = html;
+  document.getElementById("pubTeamsModal").classList.remove("hidden");
+};
+
+window.openPubRules = () => {
+  const st = loadState();
+  const box = document.getElementById("pubRulesContent");
+  if (box) {
+    const raw = (st.rulesText && st.rulesText.trim()) ? st.rulesText : DEFAULT_RULES_TEXT;
+    const esc = raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    box.innerHTML = esc.replace(/\*([^*\n]+)\*/g, "<strong>$1</strong>");
+  }
+  document.getElementById("pubRulesModal").classList.remove("hidden");
+};
+
 function renderAll() {
   renderBracket();
+  const stCnt = loadState();
+  const totReg = (stCnt.registeredTeams || []).length + (stCnt.bracketMode === "split" ? (stCnt.registeredTeamsB || []).length : 0);
+  const cntEl = document.getElementById("pubTeamCount");
+  if (cntEl) cntEl.textContent = totReg;
   if (!isManualZoom) { if (loadState().bracketMode === "split") focusSplitZone(activeRoundFocus, false); else focusRound(activeRoundFocus, false); }
   if (isAdminMode) renderAdminDrawer();
 }
@@ -725,6 +779,8 @@ function renderAdminDrawer() {
   document.getElementById("inpTitle").value = st.title || "";
   document.getElementById("inpSub").value = st.subtitle || "";
   document.getElementById("inpPowered").value = st.poweredBy || "";
+  const rInp = document.getElementById("inpRules");
+  if (rInp) rInp.value = (st.rulesText && st.rulesText.trim()) ? st.rulesText : DEFAULT_RULES_TEXT;
   document.getElementById("teamCount").textContent = st.registeredTeams.length;
 
   const isSp = st.bracketMode === "split";
@@ -1006,6 +1062,14 @@ document.getElementById("btnCloseDrawer").onclick = () => { document.getElementB
 
 if (isAdminMode) {
   document.getElementById("btnCloseScore").onclick = () => document.getElementById("scoreModal").classList.add("hidden");
+  const btnSR = document.getElementById("btnSaveRules");
+  if (btnSR) btnSR.onclick = () => {
+    const st = loadState();
+    st.rulesText = document.getElementById("inpRules").value;
+    saveState(st);
+    btnSR.textContent = "✅ Rules Tersimpan!";
+    setTimeout(() => btnSR.textContent = "Simpan Rules", 1200);
+  };
   document.getElementById("btnSaveInfo").onclick = () => {
     const st = loadState();
     st.title = document.getElementById("inpTitle").value.trim() || "KNOCKOUT";
