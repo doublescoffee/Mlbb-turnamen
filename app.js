@@ -259,10 +259,12 @@ function renderBracket() {
   const navBar = document.getElementById("roundNavBar");
   stage.innerHTML = "";
 
-  if (!state.teams || state.teams.length < 2) {
+  const checkTeams = (isSplit && currentBracketTab === "B") ? (state.teamsB || []) : (state.teams || []);
+  if ((!isSplit || currentBracketTab !== "FINAL") && checkTeams.length < 2) {
     stage.style.width = "340px";
     stage.style.height = "150px";
-    stage.innerHTML = `<div style="padding:28px;text-align:center;color:#8b999e;font-size:12px;font-weight:700;">Belum ada tim terdaftar.<br/>Buka ⚙️ Admin untuk mulai mendaftarkan tim.</div>`;
+    const brLbl = isSplit ? ` Bracket ${currentBracketTab}` : "";
+    stage.innerHTML = `<div style="padding:28px;text-align:center;color:#8b999e;font-size:12px;font-weight:700;">Belum ada tim terdaftar di${brLbl}.<br/>Buka ⚙️ Admin untuk mulai mendaftarkan tim.</div>`;
     if (navBar) navBar.innerHTML = "";
     return;
   }
@@ -286,7 +288,7 @@ function renderBracket() {
 
   const { rounds, champion } = buildTreeStructure(
     activeTeams,
-    isSplit && currentBracketTab === "FINAL" ? { 0: state.roundFormats[99] || "BO5" } : state.roundFormats,
+    isSplit && currentBracketTab === "FINAL" ? { r_0: state.roundFormats["r_gf"] || "BO5" } : state.roundFormats,
     state.results,
     idPrefix
   );
@@ -295,7 +297,7 @@ function renderBracket() {
   if (navBar) {
     let navHtml = `<button class="rnav-btn ${activeRoundFocus === "ALL" ? "active" : ""}" data-r="ALL" onclick="window.focusRound('ALL', true)">SEMUA</button>`;
     rounds.forEach((r, idx) => {
-      const rTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(idx, rounds.length, state.teams.length);
+      const rTitle = (isSplit && currentBracketTab === "FINAL") ? "GRAND FINAL" : getRoundName(idx, rounds.length, activeTeams.length);
       navHtml += `<button class="rnav-btn ${String(activeRoundFocus) === String(idx) ? "active" : ""}" data-r="${idx}" onclick="window.focusRound(${idx}, true)">${rTitle}</button>`;
     });
     navHtml += `<button class="rnav-btn ${String(activeRoundFocus) === String(rounds.length) ? "active" : ""}" data-r="${rounds.length}" onclick="window.focusRound(${rounds.length}, true)">🏆 JUARA</button>`;
@@ -579,7 +581,8 @@ function renderAdminDrawer() {
     row.appendChild(sel); slotListEl.appendChild(row);
   });
 
-  const { rounds } = buildTreeStructure(st.teams, st.roundFormats, st.results);
+  const targetTeamsForBo = (isSp && adminTarget === "B") ? st.teamsB : st.teams;
+  const { rounds } = buildTreeStructure(targetTeamsForBo, st.roundFormats, st.results);
   const boList = document.getElementById("roundBoList");
   boList.innerHTML = "";
   rounds.forEach((r, idx) => {
@@ -605,6 +608,30 @@ function renderAdminDrawer() {
     });
     row.appendChild(opts); boList.appendChild(row);
   });
+  if (isSp) {
+    const gfRow = document.createElement("div");
+    gfRow.className = "bo-row";
+    gfRow.innerHTML = `<strong>🏆 GRAND FINAL (A vs B)</strong>`;
+    const gfOpts = document.createElement("div");
+    gfOpts.className = "bo-opts";
+    const curGf = st.roundFormats["r_gf"] || "BO5";
+    ["BO1", "BO3", "BO5"].forEach(fmt => {
+      const b = document.createElement("button");
+      b.className = "bo-opt" + (curGf === fmt ? " active" : "");
+      b.textContent = fmt;
+      b.onclick = (e) => {
+        e.preventDefault();
+        const next = loadState();
+        if (!next.roundFormats || Array.isArray(next.roundFormats)) next.roundFormats = {};
+        next.roundFormats["r_gf"] = fmt;
+        next.results = {};
+        saveState(next);
+      };
+      gfOpts.appendChild(b);
+    });
+    gfRow.appendChild(gfOpts);
+    boList.appendChild(gfRow);
+  }
 }
 
 function openScoreDialog(node, roundTitle) {
