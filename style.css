@@ -186,4 +186,21 @@ body.forced-landscape .nav-bar-wrap { margin-top: 0 !important; }
 body.forced-landscape .rnav-btn { padding: 3px 7px !important; font-size: 9px !important; }
 body.forced-landscape .fixed-bottom-footer { padding: 2px 10px 3px 10px !important; }
 body.forced-landscape .canvas-footer { font-size: 7px !important; letter-spacing: 0.8px !important; }
-body.landscape-full-mode .fixed-top-header, body.landscape-full-mode .fixed-bottom-footer { display: none !important; }
+html.admin-unlocked #pinOverlay { display: none !important; }
+body.landscape-full-mode .nav-bar-wrap,
+body.landscape-full-mode .pub-fab-bar,
+body.landscape-full-mode .fab-admin { display: none !important; }
+body.landscape-full-mode .fixed-top-header {
+  padding: 3px 12px 2px 12px !important;
+  justify-content: center !important;
+}
+body.landscape-full-mode .canvas-title {
+  font-size: 13px !important;
+  letter-spacing: 1.5px !important;
+}
+body.landscape-full-mode .fixed-bottom-footer {
+  padding: 2px 12px 3px 12px !important;
+}
+body.landscape-full-mode .canvas-footer {
+  font-size: 7px !important;
+}

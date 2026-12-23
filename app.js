@@ -77,7 +77,7 @@ window.pressPin = (num) => {
   syncPinDots();
   if (globalPinBuf.length === 4) {
     if (globalPinBuf === getPin()) {
-      sessionStorage.setItem("mlbb_admin_unlocked", "1");
+      sessionStorage.setItem("mlbb_admin_unlocked", "1"); document.documentElement.classList.add("admin-unlocked");
       document.getElementById("pinOverlay").classList.add("hidden");
       renderAdminDrawer();
       document.getElementById("drawerBackdrop").classList.remove("hidden");
