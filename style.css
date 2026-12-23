@@ -188,8 +188,14 @@ body.forced-landscape .fixed-bottom-footer { padding: 2px 10px 3px 10px !importa
 body.forced-landscape .canvas-footer { font-size: 7px !important; letter-spacing: 0.8px !important; }
 html.admin-unlocked #pinOverlay { display: none !important; }
 body.landscape-full-mode .nav-bar-wrap,
-body.landscape-full-mode .pub-fab-bar,
-body.landscape-full-mode .fab-admin { display: none !important; }
+body.landscape-full-mode .pub-fab-bar { display: none !important; }
+body.landscape-full-mode .fab-admin {
+  opacity: 0.55;
+  padding: 6px 11px !important;
+  font-size: 11px !important;
+  right: 10px !important;
+  bottom: 10px !important;
+}
 body.landscape-full-mode .fixed-top-header {
   padding: 3px 12px 2px 12px !important;
   justify-content: center !important;
