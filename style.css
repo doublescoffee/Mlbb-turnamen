@@ -168,3 +168,10 @@ body.forced-landscape .stage-frame {
 }
 .champ-card.bronze .champ-title { color: #e6a15c; }
 .champ-card.bronze .champ-name { font-size: 13px; color: #f6d5b0; }
+
+.pub-fab-bar { position: fixed; right: 12px; bottom: 12px; display: flex; gap: 6px; z-index: 50; }
+.fab-pill { border: none; border-radius: 999px; padding: 8px 12px; font-size: 11px; font-weight: 800; box-shadow: 0 6px 20px rgba(0,0,0,0.65); cursor: pointer; touch-action: manipulation; }
+.gold-pill { background: linear-gradient(135deg, #d4b475, #b48e48); color: #161108; }
+.dark-pill { background: #102429; color: #f3e5ab; border: 1px solid rgba(212, 180, 117, 0.45); }
+.rules-box { background: #091619; border: 1px solid rgba(212, 180, 117, 0.3); border-radius: 8px; padding: 12px; font-size: 12px; line-height: 1.55; color: #e8ecef; white-space: pre-wrap; -webkit-user-select: text !important; user-select: text !important; }
+.rules-box strong { color: #f3e5ab; }
