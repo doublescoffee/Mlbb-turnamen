@@ -204,3 +204,5 @@ body.landscape-full-mode .fixed-bottom-footer {
 body.landscape-full-mode .canvas-footer {
   font-size: 7px !important;
 }
+
+html.drawer-closed #drawerBackdrop { display: none !important; }

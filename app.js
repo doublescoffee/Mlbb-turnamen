@@ -77,7 +77,7 @@ window.pressPin = (num) => {
   syncPinDots();
   if (globalPinBuf.length === 4) {
     if (globalPinBuf === getPin()) {
-      sessionStorage.setItem("mlbb_admin_unlocked", "1"); document.documentElement.classList.add("admin-unlocked");
+      localStorage.setItem("mlbb_admin_unlocked", "1"); sessionStorage.setItem("mlbb_admin_unlocked", "1"); document.documentElement.classList.add("admin-unlocked");
       document.getElementById("pinOverlay").classList.add("hidden");
       renderAdminDrawer();
       document.getElementById("drawerBackdrop").classList.remove("hidden");
@@ -1067,8 +1067,8 @@ function spinWheelNow() {
   requestAnimationFrame(step);
 }
 
-document.getElementById("btnOpenDrawer").onclick = () => { if (isAdminMode) renderAdminDrawer(); document.getElementById("drawerBackdrop").classList.remove("hidden"); };
-document.getElementById("btnCloseDrawer").onclick = () => { document.getElementById("drawerBackdrop").classList.add("hidden"); if (!isManualZoom) setTimeout(() => focusRound(activeRoundFocus, true), 50); };
+document.getElementById("btnOpenDrawer").onclick = () => { sessionStorage.removeItem("mlbb_drawer_closed"); if (isAdminMode) renderAdminDrawer(); document.getElementById("drawerBackdrop").classList.remove("hidden"); };
+document.getElementById("btnCloseDrawer").onclick = () => { sessionStorage.setItem("mlbb_drawer_closed", "1"); document.getElementById("drawerBackdrop").classList.add("hidden"); if (!isManualZoom) setTimeout(() => focusRound(activeRoundFocus, true), 50); };
 
 if (isAdminMode) {
   document.getElementById("btnCloseScore").onclick = () => document.getElementById("scoreModal").classList.add("hidden");
@@ -1155,11 +1155,14 @@ async function checkAppUpdate() {
     }
   } catch (e) {}
 }
-setInterval(checkAppUpdate, 15000);
+// auto-interval disabled to prevent APK reload
 const btnForceRefresh = document.getElementById("btnForceRefresh");
 if (btnForceRefresh) btnForceRefresh.onclick = () => { const u = new URL(window.location.href); u.searchParams.set("v", Date.now()); window.location.replace(u.toString()); };
 
-if (isAdminMode && sessionStorage.getItem("mlbb_admin_unlocked") === "1") { const po = document.getElementById("pinOverlay"); if (po) po.classList.add("hidden"); }
+if (isAdminMode && (localStorage.getItem("mlbb_admin_unlocked") === "1" || sessionStorage.getItem("mlbb_admin_unlocked") === "1")) {
+  const po = document.getElementById("pinOverlay"); if (po) po.classList.add("hidden");
+  if (sessionStorage.getItem("mlbb_drawer_closed") === "1") { const dr = document.getElementById("drawerBackdrop"); if (dr) dr.classList.add("hidden"); }
+}
 window.addEventListener("resize", () => { if (!isManualZoom) { if (loadState().bracketMode === "split") focusSplitZone(activeRoundFocus, false); else focusRound(activeRoundFocus, false); } });
 renderAll();
 setTimeout(() => focusRound("ALL", false), 150);
