@@ -643,14 +643,24 @@ function applyZoom(scale) {
 
 function fitToScreen() { focusRound(activeRoundFocus, false); }
 
-async function setLandscape(active) {
-  isLandscapeMode = active;
-  if (btnLandscape && btnPortrait) {
-    btnLandscape.className = "btn-full " + (active ? "gold" : "dark-btn");
-    btnPortrait.className = "btn-full " + (!active ? "gold" : "dark-btn");
-  }
+let screenModeState = "portrait";
+window.setScreenMode = async (mode) => {
+  screenModeState = mode;
+  isLandscapeMode = (mode === "landscape-slim" || mode === "landscape-full");
+  isManualZoom = false;
+
+  const bP = document.getElementById("btnPortrait");
+  const bL = document.getElementById("btnLandscape");
+  const bF = document.getElementById("btnLandscapeFull");
+  if (bP) bP.className = "btn-full " + (mode === "portrait" ? "gold" : "dark-btn");
+  if (bL) bL.className = "btn-full " + (mode === "landscape-slim" ? "gold" : "dark-btn");
+  if (bF) bF.className = "btn-full " + (mode === "landscape-full" ? "gold" : "dark-btn");
+
+  if (mode === "landscape-full") document.body.classList.add("landscape-full-mode");
+  else document.body.classList.remove("landscape-full-mode");
+
   try {
-    if (active) {
+    if (isLandscapeMode) {
       if (document.documentElement.requestFullscreen && !document.fullscreenElement) await document.documentElement.requestFullscreen().catch(() => {});
       if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape").catch(() => {});
     } else {
@@ -658,11 +668,11 @@ async function setLandscape(active) {
       if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen().catch(() => {});
     }
   } catch (e) {}
-  setTimeout(() => focusRound(activeRoundFocus, true), 100);
-}
-
-if (btnPortrait) btnPortrait.onclick = () => { isManualZoom = false; setLandscape(false); };
-if (btnLandscape) btnLandscape.onclick = () => { isManualZoom = false; setLandscape(true); };
+  setTimeout(() => {
+    if (loadState().bracketMode === "split") focusSplitZone(activeRoundFocus, true);
+    else focusRound(activeRoundFocus, true);
+  }, 110);
+};
 document.getElementById("btnZoomIn").onclick = () => { isManualZoom = true; applyZoom(+(zoomLevel + 0.15).toFixed(2)); };
 document.getElementById("btnZoomOut").onclick = () => { isManualZoom = true; applyZoom(+(zoomLevel - 0.15).toFixed(2)); };
 document.getElementById("btnZoomReset").onclick = () => { isManualZoom = false; focusRound("ALL", true); };
