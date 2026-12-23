@@ -111,7 +111,7 @@ function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
   let matchSeq = 1;
 
   if (prelimMatches > 0) {
-    const bo = roundFormats["r_0"] || roundFormats[0] || "BO3";
+    const bo = roundFormats[`${idPrefix}r_0`] || roundFormats["r_0"] || "BO3";
     const nodes = [];
     const playInCount = prelimMatches * 2;
 
@@ -142,7 +142,7 @@ function buildTreeStructure(teams, roundFormats, results, idPrefix = "") {
   }
 
   while (currentEntries.length > 1) {
-    const bo = roundFormats[`r_${rIndex}`] || roundFormats[String(rIndex)] || (currentEntries.length === 2 ? "BO5" : "BO3");
+    const bo = roundFormats[`${idPrefix}r_${rIndex}`] || roundFormats[`r_${rIndex}`] || (currentEntries.length === 2 ? "BO5" : "BO3");
     const nodes = [];
     const nextEntries = [];
 
@@ -582,7 +582,8 @@ function renderAdminDrawer() {
   });
 
   const targetTeamsForBo = (isSp && adminTarget === "B") ? st.teamsB : st.teams;
-  const { rounds } = buildTreeStructure(targetTeamsForBo, st.roundFormats, st.results);
+  const boPrefix = isSp ? `${adminTarget}_` : "";
+  const { rounds } = buildTreeStructure(targetTeamsForBo, st.roundFormats, st.results, boPrefix);
   const boList = document.getElementById("roundBoList");
   boList.innerHTML = "";
   rounds.forEach((r, idx) => {
@@ -600,7 +601,7 @@ function renderAdminDrawer() {
         e.stopPropagation();
         const next = loadState();
         if (!next.roundFormats || Array.isArray(next.roundFormats)) next.roundFormats = {};
-        next.roundFormats[`r_${idx}`] = fmt;
+        next.roundFormats[`${boPrefix}r_${idx}`] = fmt;
         next.results = {};
         saveState(next);
       };
@@ -640,7 +641,9 @@ function openScoreDialog(node, roundTitle) {
   document.getElementById("scoreTeamsLabel").textContent = `${node.t1}  VS  ${node.t2}`;
   const grid = document.getElementById("scoreButtons");
   grid.innerHTML = "";
-  const choices = node.bo === "BO1" ? [[1,0],[0,1]] : node.bo === "BO5" ? [[3,0],[3,1],[3,2],[2,3],[1,3],[0,3]] : [[2,0],[2,1],[1,2],[0,2]];
+  const fmtClean = String(node.bo || "BO3").replace(/\s+/g, "").toUpperCase();
+  document.getElementById("scoreModalTitle").textContent = `MATCH ${node.matchNum} • ${roundTitle} (${fmtClean})`;
+  const choices = fmtClean === "BO1" ? [[1,0],[0,1]] : fmtClean === "BO5" ? [[3,0],[3,1],[3,2],[2,3],[1,3],[0,3]] : [[2,0],[2,1],[1,2],[0,2]];
   choices.forEach(([s1, s2]) => {
     const btn = document.createElement("button");
     btn.className = "score-choice";
