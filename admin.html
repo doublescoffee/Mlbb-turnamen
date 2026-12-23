@@ -89,22 +89,16 @@
           <button id="btnSaveInfo" class="btn-full gold">Simpan Judul</button>
         </div>
 
-        <div class="sec-card">
-          <label class="sec-label">Mode Skema Turnamen</label>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <button id="btnModeSingle" class="btn-full gold">1 Bracket Full</button>
-            <button id="btnModeSplit" class="btn-full dark-btn">2 Bracket (A & B)</button>
-          </div>
-        </div>
+        <div class="sec-card"><label class="sec-label">Mode Skema Turnamen</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button type="button" id="btnModeSingle" class="btn-full gold" onclick="window.setBracketMode && window.setBracketMode('single')">1 Bracket Full</button><button type="button" id="btnModeSplit" class="btn-full dark-btn" onclick="window.setBracketMode && window.setBracketMode('split')">2 Bracket (A & B)</button></div><div id="adminDaySwitch" class="hidden" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><button type="button" id="btnEditA" class="btn-full gold" onclick="window.setAdminTarget && window.setAdminTarget('A')">📅 Kelola Bracket A</button><button type="button" id="btnEditB" class="btn-full dark-btn" onclick="window.setAdminTarget && window.setAdminTarget('B')">📅 Kelola Bracket B</button></div></div>
 
         <div class="sec-card">
-          <div class="sec-row"><label class="sec-label">1. Tim Terdaftar (<span id="teamCount">0</span> Tim)</label></div>
+          <div class="sec-row"><label class="sec-label"><span id="lblRegTitle">1. Tim Terdaftar</span> (<span id="teamCount">0</span> Tim)</label></div>
           <div class="add-row"><input type="text" id="inpNewTeam" class="field-inp" placeholder="Ketik nama tim baru..." /><button id="btnAddTeam" class="btn-add">+ Simpan</button></div>
           <div id="teamListAdmin" class="team-list-admin"></div>
         </div>
 
         <div class="sec-card">
-          <div class="sec-row"><label class="sec-label">2. Isi Slot Bracket (Undian / Manual)</label>
+          <div class="sec-row"><label class="sec-label"><span id="lblSlotTitle">2. Isi Slot Bracket</span></label>
             <div style="display:flex;gap:4px;">
               <button id="btnOpenWheel" class="mini-btn gold">🎡 Roda</button>
               <button id="btnAutoShuffle" class="mini-btn dark-btn" style="border:1px solid #d4b475;">🎲 Acak</button>

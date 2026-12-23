@@ -37,6 +37,11 @@ function normalizeState(st) {
   while (st.slots.length < st.registeredTeams.length) st.slots.push("");
   if (st.slots.length > st.registeredTeams.length) st.slots = st.slots.slice(0, st.registeredTeams.length);
   st.teams = st.slots.map((name, i) => (name && name.trim()) ? name.trim() : `TIM ${i + 1}`);
+  if (!Array.isArray(st.registeredTeamsB)) st.registeredTeamsB = Object.values(st.registeredTeamsB || {});
+  if (!Array.isArray(st.slotsB)) st.slotsB = Object.values(st.slotsB || {});
+  while (st.slotsB.length < st.registeredTeamsB.length) st.slotsB.push("");
+  if (st.slotsB.length > st.registeredTeamsB.length) st.slotsB = st.slotsB.slice(0, st.registeredTeamsB.length);
+  st.teamsB = st.slotsB.map((name, i) => (name && name.trim()) ? name.trim() : `TIM ${i + 1}`);
   if (!st.roundFormats) st.roundFormats = {};
   if (!st.results) st.results = {};
   return st;
@@ -184,6 +189,8 @@ function getRoundName(rIdx, totalRounds, teamCount = 8) {
 const isAdminMode = document.body.dataset.mode === "admin";
 let activeMatchNode = null;
 let currentBracketTab = "A";
+let adminTarget = "A";
+window.setAdminTarget = (t) => { adminTarget = t; currentBracketTab = t; renderAll(); };
 let activeRoundFocus = "ALL";
 let totalRoundsCache = 1;
 
@@ -264,9 +271,8 @@ function renderBracket() {
   let endBadgeTitle = "CHAMPION";
 
   if (isSplit) {
-    const half = Math.ceil(state.teams.length / 2);
-    const teamsA = state.teams.slice(0, half);
-    const teamsB = state.teams.slice(half);
+    const teamsA = state.teams || [];
+    const teamsB = state.teamsB || [];
     const treeA = buildTreeStructure(teamsA, state.roundFormats, state.results, "A_");
     const treeB = buildTreeStructure(teamsB, state.roundFormats, state.results, "B_");
     const champA = treeA.champion && treeA.champion.sourceNode && treeA.champion.sourceNode.winner ? treeA.champion.sourceNode.winner : "JUARA BRACKET A";
@@ -508,41 +514,54 @@ function renderAdminDrawer() {
   document.getElementById("teamCount").textContent = st.registeredTeams.length;
 
   const isSp = st.bracketMode === "split";
+  if (!isSp) adminTarget = "A";
   document.getElementById("btnModeSingle").className = "btn-full " + (!isSp ? "gold" : "dark-btn");
   document.getElementById("btnModeSplit").className = "btn-full " + (isSp ? "gold" : "dark-btn");
+  const daySw = document.getElementById("adminDaySwitch");
+  if (daySw) { daySw.classList.toggle("hidden", !isSp); daySw.style.display = isSp ? "grid" : "none"; }
+  document.getElementById("btnEditA").className = "btn-full " + (adminTarget === "A" ? "gold" : "dark-btn");
+  document.getElementById("btnEditB").className = "btn-full " + (adminTarget === "B" ? "gold" : "dark-btn");
+
+  const regList = (isSp && adminTarget === "B") ? st.registeredTeamsB : st.registeredTeams;
+  const slotList = (isSp && adminTarget === "B") ? st.slotsB : st.slots;
+  const tagText = isSp ? ` (BRACKET ${adminTarget})` : "";
+  document.getElementById("lblRegTitle").textContent = `1. Tim Terdaftar${tagText}`;
+  document.getElementById("lblSlotTitle").textContent = `2. Isi Slot Bracket${tagText}`;
+  document.getElementById("teamCount").textContent = regList.length;
 
   const listEl = document.getElementById("teamListAdmin");
   listEl.innerHTML = "";
-  st.registeredTeams.forEach((team, idx) => {
+  regList.forEach((team, idx) => {
     const row = document.createElement("div");
     row.className = "team-item-row";
-    const inSlot = st.slots.includes(team);
+    const inSlot = slotList.includes(team);
     row.innerHTML = `<span>${idx + 1}. ${team} ${inSlot ? '<small style="color:#4ade80;">(Masuk)</small>' : '<small style="color:#8b999e;">(Menunggu)</small>'}</span>`;
     const del = document.createElement("button");
     del.className = "mini-btn danger-mini"; del.textContent = "Hapus";
     del.onclick = () => {
       const next = loadState();
-      const rem = next.registeredTeams.splice(idx, 1)[0];
-      next.slots = next.slots.map(s => s === rem ? "" : s);
-      next.slots.pop(); next.results = {}; saveState(next);
+      const rArr = (next.bracketMode === "split" && adminTarget === "B") ? next.registeredTeamsB : next.registeredTeams;
+      const sArr = (next.bracketMode === "split" && adminTarget === "B") ? next.slotsB : next.slots;
+      const rem = rArr.splice(idx, 1)[0];
+      for (let k = 0; k < sArr.length; k++) if (sArr[k] === rem) sArr[k] = "";
+      sArr.pop(); next.results = {}; saveState(next);
     };
     row.appendChild(del); listEl.appendChild(row);
   });
 
   const slotListEl = document.getElementById("slotAssignList");
   slotListEl.innerHTML = "";
-  st.slots.forEach((assigned, sIdx) => {
+  slotList.forEach((assigned, sIdx) => {
     const row = document.createElement("div");
     row.className = "team-item-row";
-    row.innerHTML = `<span>SLOT #${sIdx + 1}</span>`;
+    row.innerHTML = `<span>SLOT #${sIdx + 1}${tagText}</span>`;
     const sel = document.createElement("select");
     sel.className = "slot-select";
     const opt0 = document.createElement("option");
     opt0.value = ""; opt0.textContent = `-- TIM ${sIdx + 1} (Kosong) --`;
     sel.appendChild(opt0);
-
-    st.registeredTeams.forEach(reg => {
-      if (!st.slots.includes(reg) || assigned === reg) {
+    regList.forEach(reg => {
+      if (!slotList.includes(reg) || assigned === reg) {
         const opt = document.createElement("option");
         opt.value = reg; opt.textContent = reg;
         if (assigned === reg) opt.selected = true;
@@ -551,7 +570,8 @@ function renderAdminDrawer() {
     });
     sel.onchange = () => {
       const next = loadState();
-      next.slots[sIdx] = sel.value;
+      const sArr = (next.bracketMode === "split" && adminTarget === "B") ? next.slotsB : next.slots;
+      sArr[sIdx] = sel.value;
       next.isFinalBracket = next.slots.every(x => Boolean(x));
       next.results = {}; saveState(next);
     };
@@ -608,13 +628,15 @@ function openScoreDialog(node, roundTitle) {
 
 function runAutoShuffle() {
   const st = loadState();
-  if (st.registeredTeams.length < 2) { alert("Minimal 2 tim terdaftar!"); return; }
+  const isBMode = st.bracketMode === "split" && adminTarget === "B";
+  const regPool = isBMode ? st.registeredTeamsB : st.registeredTeams;
+  if (regPool.length < 2) { alert("Minimal 2 tim terdaftar!"); return; }
   const overlay = document.getElementById("shuffleOverlay");
   const spinTxt = document.getElementById("shuffleSpinnerText");
   document.getElementById("drawerBackdrop").classList.add("hidden");
   overlay.classList.remove("hidden");
 
-  const pool = [...st.registeredTeams];
+  const pool = [...regPool];
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -629,7 +651,7 @@ function runAutoShuffle() {
       setTimeout(() => {
         overlay.classList.add("hidden");
         const next = loadState();
-        next.slots = pool; next.isFinalBracket = true; next.results = {};
+        if (isBMode) next.slotsB = pool; else next.slots = pool; next.isFinalBracket = true; next.results = {};
         saveState(next);
       }, 400);
     }
@@ -642,8 +664,11 @@ function drawWheel() {
   if (!cvs) return;
   const ctx = cvs.getContext("2d");
   const st = loadState();
-  const items = st.registeredTeams.filter(t => !st.slots.includes(t));
-  const nextSlot = st.slots.findIndex(s => !s || !s.trim());
+  const isBMode = st.bracketMode === "split" && adminTarget === "B";
+  const regW = isBMode ? st.registeredTeamsB : st.registeredTeams;
+  const slW = isBMode ? st.slotsB : st.slots;
+  const items = regW.filter(t => !slW.includes(t));
+  const nextSlot = slW.findIndex(s => !s || !s.trim());
   document.getElementById("wheelTargetLabel").textContent = nextSlot >= 0 ? `Memperebutkan: SLOT #${nextSlot + 1} (${items.length} tim tersisa)` : "✅ SEMUA SLOT TERISI!";
 
   ctx.clearRect(0, 0, 250, 250);
@@ -669,8 +694,11 @@ function drawWheel() {
 function spinWheelNow() {
   if (isWheelSpinning) return;
   const st = loadState();
-  const items = st.registeredTeams.filter(t => !st.slots.includes(t));
-  const targetSlot = st.slots.findIndex(s => !s || !s.trim());
+  const isBMode = st.bracketMode === "split" && adminTarget === "B";
+  const regW = isBMode ? st.registeredTeamsB : st.registeredTeams;
+  const slW = isBMode ? st.slotsB : st.slots;
+  const items = regW.filter(t => !slW.includes(t));
+  const targetSlot = slW.findIndex(s => !s || !s.trim());
   if (items.length === 0 || targetSlot < 0) { alert("Semua slot sudah terisi!"); return; }
   isWheelSpinning = true;
   document.getElementById("wheelWinnerBox").textContent = "🎡 Berputar...";
@@ -686,7 +714,8 @@ function spinWheelNow() {
       const ptr = (Math.PI * 1.5 - (wheelAngle % (Math.PI * 2)) + Math.PI * 4) % (Math.PI * 2);
       const chosen = items[Math.floor(ptr / slice) % items.length];
       const next = loadState();
-      next.slots[targetSlot] = chosen; next.isFinalBracket = next.slots.every(x => Boolean(x)); next.results = {};
+      const targetArr = (next.bracketMode === "split" && adminTarget === "B") ? next.slotsB : next.slots;
+      targetArr[targetSlot] = chosen; next.isFinalBracket = next.slots.every(x => Boolean(x)); next.results = {};
       saveState(next);
       document.getElementById("wheelWinnerBox").textContent = `🎯 SLOT #${targetSlot + 1}: ${chosen}`;
       setTimeout(drawWheel, 60);
@@ -717,14 +746,22 @@ if (isAdminMode) {
     const name = inp.value.trim().toUpperCase();
     if (!name) return;
     const st = loadState();
-    if (st.registeredTeams.includes(name)) { alert("Nama tim sudah ada!"); return; }
-    st.registeredTeams.push(name); st.slots.push(""); st.isFinalBracket = false; st.results = {};
+    const isB = st.bracketMode === "split" && adminTarget === "B";
+    const rArr = isB ? st.registeredTeamsB : st.registeredTeams;
+    const sArr = isB ? st.slotsB : st.slots;
+    if (rArr.includes(name)) { alert("Nama tim sudah ada di bracket ini!"); return; }
+    rArr.push(name); sArr.push(""); st.isFinalBracket = false; st.results = {};
     inp.value = ""; saveState(st);
   };
-  document.getElementById("btnClearSlots").onclick = () => { const s = loadState(); s.slots = new Array(s.registeredTeams.length).fill(""); s.isFinalBracket = false; s.results = {}; saveState(s); };
+  document.getElementById("btnClearSlots").onclick = () => {
+    const s = loadState();
+    if (s.bracketMode === "split" && adminTarget === "B") s.slotsB = new Array(s.registeredTeamsB.length).fill("");
+    else s.slots = new Array(s.registeredTeams.length).fill("");
+    s.isFinalBracket = false; s.results = {}; saveState(s);
+  };
   document.getElementById("btnAutoShuffle").onclick = runAutoShuffle;
   document.getElementById("btnOpenWheel").onclick = () => {
-    if (loadState().registeredTeams.length < 2) { alert("Minimal 2 tim terdaftar!"); return; }
+    if (((loadState().bracketMode === "split" && adminTarget === "B") ? loadState().registeredTeamsB : loadState().registeredTeams).length < 2) { alert("Minimal 2 tim terdaftar!"); return; }
     document.getElementById("drawerBackdrop").classList.add("hidden");
     document.getElementById("wheelWinnerBox").textContent = "";
     drawWheel(); document.getElementById("wheelModal").classList.remove("hidden");
