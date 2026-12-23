@@ -76,6 +76,7 @@ window.pressPin = (num) => {
   syncPinDots();
   if (globalPinBuf.length === 4) {
     if (globalPinBuf === getPin()) {
+      sessionStorage.setItem("mlbb_admin_unlocked", "1");
       document.getElementById("pinOverlay").classList.add("hidden");
       renderAdminDrawer();
       document.getElementById("drawerBackdrop").classList.remove("hidden");
@@ -789,7 +790,8 @@ async function checkAppUpdate() {
     const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
-    if (data && data.version && Number(data.version) > Number(APP_VERSION)) {
+    const dr = document.getElementById("drawerBackdrop");
+    if (data && data.version && Number(data.version) > Number(APP_VERSION) && (!dr || dr.classList.contains("hidden"))) {
       const url = new URL(window.location.href); url.searchParams.set("v", data.version); window.location.replace(url.toString());
     }
   } catch (e) {}
@@ -798,6 +800,7 @@ setInterval(checkAppUpdate, 15000);
 const btnForceRefresh = document.getElementById("btnForceRefresh");
 if (btnForceRefresh) btnForceRefresh.onclick = () => { const u = new URL(window.location.href); u.searchParams.set("v", Date.now()); window.location.replace(u.toString()); };
 
+if (isAdminMode && sessionStorage.getItem("mlbb_admin_unlocked") === "1") { const po = document.getElementById("pinOverlay"); if (po) po.classList.add("hidden"); }
 window.addEventListener("resize", () => { if (!isManualZoom) focusRound(activeRoundFocus, false); });
 renderAll();
 setTimeout(() => focusRound("ALL", false), 150);
