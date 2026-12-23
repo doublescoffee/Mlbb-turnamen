@@ -160,3 +160,11 @@ body.forced-landscape .stage-frame {
 
 .arena-viewport { display: block !important; }
 .tree-stage { position: absolute !important; top: 0 !important; left: 0 !important; transform-origin: 0 0 !important; }
+
+.champ-card.bronze {
+  border-color: #cd7f32;
+  box-shadow: 0 0 18px rgba(205, 127, 50, 0.25);
+  padding: 8px 10px;
+}
+.champ-card.bronze .champ-title { color: #e6a15c; }
+.champ-card.bronze .champ-name { font-size: 13px; color: #f6d5b0; }

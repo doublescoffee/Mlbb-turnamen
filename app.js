@@ -355,6 +355,7 @@ function renderUnifiedSplitBracket(state, stage, navBar) {
     const pill = document.createElement("div"); pill.className = "bo-pill"; pill.style.left = `${centerColX + cardWidth / 2}px`; pill.style.top = `${gfY - 12}px`; pill.textContent = `FINAL • ${gfBo}`; stage.appendChild(pill);
     drawGrandFinalBox(stage, centerColX, gfY, { id: gfId, matchNum: "FINAL", bo: gfBo, t1: champA, t2: champB, s1: gfRes.s1, s2: gfRes.s2, winner: gfWinner });
     drawChampionCard(stage, centerColX, gfY + 125, "CHAMPION", gfWinner || "MENUNGGU FINAL");
+    if (state.hasThirdPlace) { const box3Y = gfY + 195; if (box3Y + 100 > totalHeight) { stage.style.height = `${box3Y + 105}px`; svg.setAttribute("height", box3Y + 105); } drawThirdPlaceBlock(stage, svg, finA, finB, centerColX, box3Y, null, state, "SPLIT_"); }
     splitFocusZones = { A: { cx: (maxRounds * colWidth) / 2, cy: totalHeight / 2, w: maxRounds * colWidth + 40, h: hA }, B: { cx: totalWidth - (maxRounds * colWidth) / 2, cy: totalHeight / 2, w: maxRounds * colWidth + 40, h: hB }, GF: { cx: centerColX + cardWidth / 2, cy: totalHeight / 2, w: 320, h: 300 } };
   } else {
     const gapY = 46, totalHeight = hA + gapY + hB, gfColX = maxRounds * colWidth + 20, champColX = gfColX + colWidth, totalWidth = champColX + cardWidth + 20;
@@ -374,7 +375,76 @@ function renderUnifiedSplitBracket(state, stage, navBar) {
     drawGrandFinalBox(stage, gfColX, gfCenterY - 34, { id: gfId, matchNum: "FINAL", bo: gfBo, t1: champA, t2: champB, s1: gfRes.s1, s2: gfRes.s2, winner: gfWinner });
     drawStraight(svg, gfColX + cardWidth, gfCenterY, champColX, Boolean(gfWinner));
     drawChampionCard(stage, champColX, gfCenterY, "CHAMPION", gfWinner || "MENUNGGU FINAL");
+    if (state.hasThirdPlace) { const box3Y = gfCenterY + 84; if (box3Y + 95 > totalHeight) { stage.style.height = `${box3Y + 100}px`; svg.setAttribute("height", box3Y + 100); } drawThirdPlaceBlock(stage, svg, finA, finB, gfColX, box3Y, champColX, state, "SPLIT_"); }
     splitFocusZones = { A: { cx: (maxRounds * colWidth) / 2, cy: hA / 2, w: maxRounds * colWidth + 40, h: hA + 20 }, B: { cx: (maxRounds * colWidth) / 2, cy: offsetB + hB / 2, w: maxRounds * colWidth + 40, h: hB + 20 }, GF: { cx: gfColX + cardWidth, cy: gfCenterY, w: 480, h: 260 } };
+  }
+}
+
+
+window.toggleThirdPlace = () => {
+  const s = loadState();
+  s.hasThirdPlace = !s.hasThirdPlace;
+  saveState(s);
+};
+
+function getLoserFromNode(node) {
+  if (!node || !node.winner) return null;
+  return node.winner === node.t1 ? node.t2 : node.t1;
+}
+
+function drawThirdPlaceBlock(stage, svg, src1, src2, boxX, boxY, cardX, state, idPrefix) {
+  const cardWidth = 196;
+  const loser1 = getLoserFromNode(src1) || "KALAH SEMIFINAL 1";
+  const loser2 = getLoserFromNode(src2) || "KALAH SEMIFINAL 2";
+  const isP1 = !getLoserFromNode(src1);
+  const isP2 = !getLoserFromNode(src2);
+
+  const mId = `${idPrefix}3rd_match`;
+  const bo = state.roundFormats["r_3rd"] || "BO3";
+  const res = state.results[mId] || { s1: null, s2: null };
+  const winner = (res.s1 !== null && res.s2 !== null && res.s1 !== res.s2) ? (res.s1 > res.s2 ? loser1 : loser2) : null;
+
+  const anchorY = boxY + 34;
+  const midX = boxX - 28;
+  if (src1 && src1.xExit !== undefined) drawElbow(svg, src1.xExit, src1.yAnchor, midX, anchorY, boxX, !isP1);
+  if (src2 && src2.xExit !== undefined) drawElbow(svg, src2.xExit, src2.yAnchor, midX, anchorY, boxX, !isP2);
+
+  const pill = document.createElement("div");
+  pill.className = "bo-pill";
+  pill.style.left = `${midX}px`;
+  pill.style.top = `${anchorY}px`;
+  pill.textContent = bo;
+  stage.appendChild(pill);
+
+  const box = document.createElement("div");
+  const canScore = isAdminMode && !isP1 && !isP2;
+  box.className = "match-box" + (canScore ? " clickable" : "");
+  box.style.left = `${boxX}px`;
+  box.style.top = `${boxY}px`;
+  const w1 = winner && winner === loser1, w2 = winner && winner === loser2;
+  box.innerHTML = `
+    <div class="match-label" style="color:#e6a15c;">🥉 PEREBUTAN JUARA 3</div>
+    <div class="team-row ${w1?"winner":w2?"loser":""} ${isP1?"tbd":""}">
+      <span class="team-name">${loser1}</span>
+      <span class="team-score">${res.s1!==null?res.s1:"-"}</span>
+    </div>
+    <div class="team-row ${w2?"winner":w1?"loser":""} ${isP2?"tbd":""}">
+      <span class="team-name">${loser2}</span>
+      <span class="team-score">${res.s2!==null?res.s2:"-"}</span>
+    </div>
+  `;
+  const nodeObj = { id: mId, matchNum: "3RD", bo, t1: loser1, t2: loser2, s1: res.s1, s2: res.s2, winner };
+  if (canScore) box.onclick = () => openScoreDialog(nodeObj, "PEREBUTAN JUARA 3");
+  stage.appendChild(box);
+
+  if (cardX !== null) {
+    drawStraight(svg, boxX + cardWidth, anchorY, cardX, Boolean(winner));
+    const c = document.createElement("div");
+    c.className = "champ-card bronze";
+    c.style.left = `${cardX}px`;
+    c.style.top = `${anchorY - 34}px`;
+    c.innerHTML = `<div class="champ-crown">🥉</div><div class="champ-title">JUARA 3</div><div class="champ-name">${winner || "MENUNGGU"}</div>`;
+    stage.appendChild(c);
   }
 }
 
@@ -518,6 +588,16 @@ function renderBracket() {
     champCard.style.top = `${champY - 38}px`;
     champCard.innerHTML = `<div class="champ-crown">🏆</div><div class="champ-title">${endBadgeTitle}</div><div class="champ-name">${finalNode.winner || "MENUNGGU FINAL"}</div>`;
     stage.appendChild(champCard);
+
+    if (state.hasThirdPlace && rounds.length >= 2) {
+      const sfNodes = rounds[rounds.length - 2].nodes.filter(n => n.type === "match");
+      if (sfNodes.length >= 2) {
+        const gfBoxX = (rounds.length - 1) * colWidth;
+        const box3Y = Math.max(champY + 86, maxY - 76);
+        if (box3Y + 95 > maxY) { stage.style.height = `${box3Y + 100}px`; svg.setAttribute("height", box3Y + 100); }
+        drawThirdPlaceBlock(stage, svg, sfNodes[0], sfNodes[1], gfBoxX, box3Y, champX, state, "");
+      }
+    }
   }
 }
 
@@ -720,6 +800,12 @@ function renderAdminDrawer() {
   const targetTeamsForBo = (isSp && adminTarget === "B") ? st.teamsB : st.teams;
   const boPrefix = isSp ? `${adminTarget}_` : "";
   const { rounds } = buildTreeStructure(targetTeamsForBo, st.roundFormats, st.results, boPrefix);
+  const b3rd = document.getElementById("btnToggle3rd");
+  if (b3rd) {
+    const on3 = Boolean(st.hasThirdPlace);
+    b3rd.textContent = on3 ? "✅ AKTIF" : "NONAKTIF";
+    b3rd.className = "mini-btn " + (on3 ? "gold" : "dark-btn");
+  }
   const boList = document.getElementById("roundBoList");
   boList.innerHTML = "";
   rounds.forEach((r, idx) => {
@@ -768,6 +854,30 @@ function renderAdminDrawer() {
     });
     gfRow.appendChild(gfOpts);
     boList.appendChild(gfRow);
+  }
+  if (st.hasThirdPlace) {
+    const r3 = document.createElement("div");
+    r3.className = "bo-row";
+    r3.innerHTML = `<strong>🥉 PEREBUTAN JUARA 3</strong>`;
+    const o3 = document.createElement("div");
+    o3.className = "bo-opts";
+    const cur3 = st.roundFormats["r_3rd"] || "BO3";
+    ["BO1", "BO3", "BO5"].forEach(fmt => {
+      const b = document.createElement("button");
+      b.className = "bo-opt" + (cur3 === fmt ? " active" : "");
+      b.textContent = fmt;
+      b.onclick = (e) => {
+        e.preventDefault();
+        const next = loadState();
+        if (!next.roundFormats || Array.isArray(next.roundFormats)) next.roundFormats = {};
+        next.roundFormats["r_3rd"] = fmt;
+        next.results = {};
+        saveState(next);
+      };
+      o3.appendChild(b);
+    });
+    r3.appendChild(o3);
+    boList.appendChild(r3);
   }
 }
 
