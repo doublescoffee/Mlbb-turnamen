@@ -212,3 +212,10 @@ body.landscape-full-mode .canvas-footer {
 }
 
 html.drawer-closed #drawerBackdrop { display: none !important; }
+
+body:not(.forced-landscape):not(.landscape-full-mode) .fixed-bottom-footer {
+  padding-bottom: 46px !important;
+}
+.pub-fab-bar, .fab-admin {
+  bottom: 10px !important;
+}
