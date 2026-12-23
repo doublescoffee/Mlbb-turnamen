@@ -760,7 +760,7 @@ window.openPubTeams = () => {
     html += renderGroup("DAFTAR PESERTA TERDAFTAR", st.registeredTeams || [], st.slots || []);
   }
   body.innerHTML = html;
-  document.getElementById("pubTeamsModal").classList.remove("hidden");
+  sessionStorage.setItem("mlbb_pub_modal", "teams"); document.getElementById("pubTeamsModal").classList.remove("hidden");
 };
 
 window.openPubRules = () => {
@@ -771,7 +771,7 @@ window.openPubRules = () => {
     const esc = raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     box.innerHTML = esc.replace(/\*([^*\n]+)\*/g, "<strong>$1</strong>");
   }
-  document.getElementById("pubRulesModal").classList.remove("hidden");
+  sessionStorage.setItem("mlbb_pub_modal", "rules"); document.getElementById("pubRulesModal").classList.remove("hidden");
 };
 
 function renderAll() {
@@ -1144,18 +1144,6 @@ onValue(stateRef, (snap) => {
 });
 onValue(pinRef, (snap) => { const p = snap.val(); if (p && /^\d{4}$/.test(String(p))) { remotePin = String(p); localStorage.setItem(PIN_KEY, remotePin); } });
 
-async function checkAppUpdate() {
-  try {
-    const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
-    if (!res.ok) return;
-    const data = await res.json();
-    const dr = document.getElementById("drawerBackdrop");
-    if (data && data.version && Number(data.version) > Number(APP_VERSION) && (!dr || dr.classList.contains("hidden"))) {
-      const url = new URL(window.location.href); url.searchParams.set("v", data.version); window.location.replace(url.toString());
-    }
-  } catch (e) {}
-}
-// auto-interval disabled to prevent APK reload
 const btnForceRefresh = document.getElementById("btnForceRefresh");
 if (btnForceRefresh) btnForceRefresh.onclick = () => { const u = new URL(window.location.href); u.searchParams.set("v", Date.now()); window.location.replace(u.toString()); };
 
@@ -1166,3 +1154,9 @@ if (isAdminMode && (localStorage.getItem("mlbb_admin_unlocked") === "1" || sessi
 window.addEventListener("resize", () => { if (!isManualZoom) { if (loadState().bracketMode === "split") focusSplitZone(activeRoundFocus, false); else focusRound(activeRoundFocus, false); } });
 renderAll();
 setTimeout(() => focusRound("ALL", false), 150);
+
+if (!isAdminMode) {
+  const pm = sessionStorage.getItem("mlbb_pub_modal");
+  if (pm === "teams" && window.openPubTeams) window.openPubTeams();
+  if (pm === "rules" && window.openPubRules) window.openPubRules();
+}

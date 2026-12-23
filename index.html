@@ -7,7 +7,7 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>MLBB Knockout Bracket</title>
-  <link id="dynCss" rel="stylesheet" href="style.css?v=74" />
+  <link id="dynCss" rel="stylesheet" href="style.css?v=75" />
 </head>
 <body data-mode="public">
   <div class="stage-frame" id="bracketCanvas">
@@ -74,14 +74,14 @@
 
   <div class="modal-backdrop hidden" id="pubTeamsModal">
     <div class="drawer-panel">
-      <div class="drawer-head"><h3>👥 DAFTAR TIM TERDAFTAR</h3><button type="button" class="close-btn" onclick="document.getElementById('pubTeamsModal').classList.add('hidden')">✕</button></div>
+      <div class="drawer-head"><h3>👥 DAFTAR TIM TERDAFTAR</h3><button type="button" class="close-btn" onclick="sessionStorage.removeItem('mlbb_pub_modal');document.getElementById('pubTeamsModal').classList.add('hidden')">✕</button></div>
       <div class="drawer-body" id="pubTeamsBody"></div>
     </div>
   </div>
 
   <div class="modal-backdrop hidden" id="pubRulesModal">
     <div class="drawer-panel">
-      <div class="drawer-head"><h3>📜 RULES & PERATURAN TURNAMEN</h3><button type="button" class="close-btn" onclick="document.getElementById('pubRulesModal').classList.add('hidden')">✕</button></div>
+      <div class="drawer-head"><h3>📜 RULES & PERATURAN TURNAMEN</h3><button type="button" class="close-btn" onclick="sessionStorage.removeItem('mlbb_pub_modal');document.getElementById('pubRulesModal').classList.add('hidden')">✕</button></div>
       <div class="drawer-body"><div id="pubRulesContent" class="rules-box"></div></div>
     </div>
   </div>
