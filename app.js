@@ -191,7 +191,8 @@ const isAdminMode = document.body.dataset.mode === "admin";
 let activeMatchNode = null;
 let currentBracketTab = "A";
 let adminTarget = "A";
-window.setAdminTarget = (t) => { adminTarget = t; currentBracketTab = t; renderAll(); };
+window.setAdminTarget = (t) => { adminTarget = t; renderAll(); };
+window.setSplitLayout = (ly) => { const s = loadState(); s.splitLayout = ly; saveState(s); };
 let activeRoundFocus = "ALL";
 let totalRoundsCache = 1;
 
@@ -239,6 +240,144 @@ window.focusRound = (roundTarget, smooth = true) => {
   updateTransform();
 };
 
+let splitFocusZones = {};
+window.focusSplitZone = (zoneKey, smooth = true) => {
+  activeRoundFocus = zoneKey;
+  document.querySelectorAll("#roundNavBar .rnav-btn").forEach(b => b.classList.toggle("active", b.dataset.r === String(zoneKey)));
+  if (smooth) treeEl.classList.add("smooth-cam"); else treeEl.classList.remove("smooth-cam");
+  isManualZoom = false;
+  if (isLandscapeMode && window.innerWidth <= window.innerHeight) document.body.classList.add("forced-landscape");
+  else document.body.classList.remove("forced-landscape");
+  const fullW = parseFloat(treeEl.style.width) || 900, fullH = parseFloat(treeEl.style.height) || 500;
+  const viewW = viewportEl.clientWidth || 360, viewH = viewportEl.clientHeight || 520;
+  if (zoneKey === "ALL" || !splitFocusZones[zoneKey]) {
+    minFitZoom = Math.max(0.18, +Math.min(1, (viewW - 20) / fullW, (viewH - 20) / fullH).toFixed(3));
+    zoomLevel = minFitZoom;
+    panX = Math.round((viewW - fullW * zoomLevel) / 2);
+    panY = Math.round((viewH - fullH * zoomLevel) / 2);
+    updateTransform(); return;
+  }
+  const z = splitFocusZones[zoneKey];
+  zoomLevel = +Math.min(1.2, Math.max(0.35, Math.min((viewW - 28) / z.w, (viewH - 24) / z.h))).toFixed(3);
+  panX = Math.round((viewW / 2) - (z.cx * zoomLevel));
+  panY = Math.round((viewH / 2) - (z.cy * zoomLevel));
+  updateTransform();
+};
+function drawGrandFinalBox(stage, x, y, node) {
+  const box = document.createElement("div");
+  const isP1 = node.t1 === "JUARA BRACKET A", isP2 = node.t2 === "JUARA BRACKET B";
+  const canScore = isAdminMode && !isP1 && !isP2;
+  box.className = "match-box" + (canScore ? " clickable" : "");
+  box.style.left = `${x}px`; box.style.top = `${y}px`;
+  const w1 = node.winner && node.winner === node.t1, w2 = node.winner && node.winner === node.t2;
+  box.innerHTML = `<div class="match-label">🏆 GRAND FINAL (A vs B)</div><div class="team-row ${w1?"winner":w2?"loser":""} ${isP1?"tbd":""}"><span class="team-name">${node.t1}</span><span class="team-score">${node.s1!==null?node.s1:"-"}</span></div><div class="team-row ${w2?"winner":w1?"loser":""} ${isP2?"tbd":""}"><span class="team-name">${node.t2}</span><span class="team-score">${node.s2!==null?node.s2:"-"}</span></div>`;
+  if (canScore) box.onclick = () => openScoreDialog(node, "GRAND FINAL");
+  stage.appendChild(box);
+}
+
+
+function drawRoundColumn(stage, svg, round, rIdx, x, colWidth, cardWidth, roundTitle, isMirror) {
+  round.nodes.forEach((node) => {
+    if (node.type === "match") {
+      const box = document.createElement("div");
+      const isP1 = Boolean(node.muted1) || /^TIM \d+$/.test(node.t1) || node.t1.startsWith("Pemenang Match");
+      const isP2 = Boolean(node.muted2) || /^TIM \d+$/.test(node.t2) || node.t2.startsWith("Pemenang Match");
+      const canScore = isAdminMode && !isP1 && !isP2;
+      box.className = "match-box" + (canScore ? " clickable" : "");
+      box.style.left = `${x}px`; box.style.top = `${node.yCenter - 36}px`;
+      const w1 = node.winner && node.winner === node.t1, w2 = node.winner && node.winner === node.t2;
+      box.innerHTML = `<div class="match-label">MATCH ${node.matchNum} • ${roundTitle}</div><div class="team-row ${w1?"winner":w2?"loser":""} ${isP1?"tbd":""}"><span class="team-name">${node.t1}</span><span class="team-score">${node.s1!==null?node.s1:"-"}</span></div><div class="team-row ${w2?"winner":w1?"loser":""} ${isP2?"tbd":""}"><span class="team-name">${node.t2}</span><span class="team-score">${node.s2!==null?node.s2:"-"}</span></div>`;
+      if (canScore) box.onclick = () => openScoreDialog(node, roundTitle);
+      stage.appendChild(box);
+      node.xExit = isMirror ? x : (x + cardWidth); node.yAnchor = node.yCenter - 2;
+    } else if (node.type === "pass") {
+      node.xExit = isMirror ? (x + cardWidth) : x; node.yAnchor = node.yCenter - 2;
+    }
+    if (rIdx > 0 && node.type === "match") {
+      const srcA = node.fromA.sourceNode, srcB = node.fromB.sourceNode;
+      const targetX = isMirror ? (x + cardWidth) : x;
+      const midX = isMirror ? (targetX + 36) : (targetX - 36);
+      if (srcA.type !== "pass") drawElbow(svg, srcA.xExit, srcA.yAnchor, midX, node.yAnchor, targetX, Boolean(srcA.winner));
+      if (srcB.type !== "pass") drawElbow(svg, srcB.xExit, srcB.yAnchor, midX, node.yAnchor, targetX, Boolean(srcB.winner));
+      const pill = document.createElement("div");
+      pill.className = "bo-pill"; pill.style.left = `${midX}px`; pill.style.top = `${node.yAnchor}px`;
+      pill.textContent = node.bo; stage.appendChild(pill);
+    }
+  });
+}
+function drawChampionCard(stage, x, y, title, winnerName) {
+  const c = document.createElement("div"); c.className = "champ-card";
+  c.style.left = `${x}px`; c.style.top = `${y - 38}px`;
+  c.innerHTML = `<div class="champ-crown">🏆</div><div class="champ-title">${title}</div><div class="champ-name">${winnerName}</div>`;
+  stage.appendChild(c);
+}
+
+
+function renderUnifiedSplitBracket(state, stage, navBar) {
+  const teamsA = state.teams || [], teamsB = state.teamsB || [];
+  if (teamsA.length < 2 || teamsB.length < 2) {
+    stage.style.width = "340px"; stage.style.height = "160px";
+    stage.innerHTML = `<div style="padding:28px;text-align:center;color:#8b999e;font-size:12px;font-weight:700;">Minimal 2 tim di Bracket A dan 2 tim di Bracket B.</div>`;
+    if (navBar) navBar.innerHTML = ""; return;
+  }
+  const layout = state.splitLayout || "stack";
+  const treeA = buildTreeStructure(teamsA, state.roundFormats, state.results, "A_");
+  const treeB = buildTreeStructure(teamsB, state.roundFormats, state.results, "B_");
+  const champA = (treeA.champion && treeA.champion.sourceNode && treeA.champion.sourceNode.winner) || "JUARA BRACKET A";
+  const champB = (treeB.champion && treeB.champion.sourceNode && treeB.champion.sourceNode.winner) || "JUARA BRACKET B";
+  const gfId = "GF_final", gfBo = state.roundFormats["r_gf"] || "BO5";
+  const gfRes = state.results[gfId] || { s1: null, s2: null };
+  const gfWinner = (gfRes.s1 !== null && gfRes.s2 !== null && gfRes.s1 !== gfRes.s2) ? (gfRes.s1 > gfRes.s2 ? champA : champB) : null;
+
+  if (navBar) {
+    navBar.innerHTML = `<button class="rnav-btn ${activeRoundFocus==="ALL"?"active":""}" data-r="ALL" onclick="window.focusSplitZone('ALL', true)">SEMUA</button><button class="rnav-btn ${activeRoundFocus==="A"?"active":""}" data-r="A" onclick="window.focusSplitZone('A', true)">BRACKET A</button><button class="rnav-btn ${activeRoundFocus==="B"?"active":""}" data-r="B" onclick="window.focusSplitZone('B', true)">BRACKET B</button><button class="rnav-btn ${activeRoundFocus==="GF"?"active":""}" data-r="GF" onclick="window.focusSplitZone('GF', true)">🏆 GRAND FINAL</button>`;
+  }
+
+  const colWidth = 268, cardWidth = 196, hA = teamsA.length * 78 + 30, hB = teamsB.length * 78 + 30;
+  const maxRounds = Math.max(treeA.rounds.length, treeB.rounds.length);
+
+  if (layout === "mirror") {
+    const centerColX = maxRounds * colWidth + 24;
+    const totalWidth = centerColX + cardWidth + 24 + maxRounds * colWidth;
+    const totalHeight = Math.max(hA, hB, 320);
+    stage.style.width = `${totalWidth}px`; stage.style.height = `${totalHeight}px`;
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "connector-svg"); svg.setAttribute("width", totalWidth); svg.setAttribute("height", totalHeight);
+    stage.appendChild(svg);
+
+    const offYA = Math.round((totalHeight - hA) / 2), offYB = Math.round((totalHeight - hB) / 2);
+    treeA.rounds.forEach((r, i) => { r.nodes.forEach(n => n.yCenter += offYA); drawRoundColumn(stage, svg, r, i, (maxRounds - treeA.rounds.length + i) * colWidth, colWidth, cardWidth, `A • ${getRoundName(i, treeA.rounds.length, teamsA.length)}`, false); });
+    treeB.rounds.forEach((r, i) => { r.nodes.forEach(n => n.yCenter += offYB); const x = totalWidth - cardWidth - ((maxRounds - treeB.rounds.length + i) * colWidth); drawRoundColumn(stage, svg, r, i, x, colWidth, cardWidth, `B • ${getRoundName(i, treeB.rounds.length, teamsB.length)}`, true); });
+
+    const gfY = Math.round(totalHeight / 2) - 45, finA = treeA.champion.sourceNode, finB = treeB.champion.sourceNode;
+    drawElbow(svg, finA.xExit, finA.yAnchor, centerColX - 36, gfY + 34, centerColX, Boolean(finA.winner));
+    drawElbow(svg, finB.xExit, finB.yAnchor, centerColX + cardWidth + 36, gfY + 34, centerColX + cardWidth, Boolean(finB.winner));
+    const pill = document.createElement("div"); pill.className = "bo-pill"; pill.style.left = `${centerColX + cardWidth / 2}px`; pill.style.top = `${gfY - 12}px`; pill.textContent = `FINAL • ${gfBo}`; stage.appendChild(pill);
+    drawGrandFinalBox(stage, centerColX, gfY, { id: gfId, matchNum: "FINAL", bo: gfBo, t1: champA, t2: champB, s1: gfRes.s1, s2: gfRes.s2, winner: gfWinner });
+    drawChampionCard(stage, centerColX, gfY + 125, "CHAMPION", gfWinner || "MENUNGGU FINAL");
+    splitFocusZones = { A: { cx: (maxRounds * colWidth) / 2, cy: totalHeight / 2, w: maxRounds * colWidth + 40, h: hA }, B: { cx: totalWidth - (maxRounds * colWidth) / 2, cy: totalHeight / 2, w: maxRounds * colWidth + 40, h: hB }, GF: { cx: centerColX + cardWidth / 2, cy: totalHeight / 2, w: 320, h: 300 } };
+  } else {
+    const gapY = 46, totalHeight = hA + gapY + hB, gfColX = maxRounds * colWidth + 20, champColX = gfColX + colWidth, totalWidth = champColX + cardWidth + 20;
+    stage.style.width = `${totalWidth}px`; stage.style.height = `${totalHeight}px`;
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "connector-svg"); svg.setAttribute("width", totalWidth); svg.setAttribute("height", totalHeight);
+    stage.appendChild(svg);
+
+    treeA.rounds.forEach((r, i) => drawRoundColumn(stage, svg, r, i, (maxRounds - treeA.rounds.length + i) * colWidth, colWidth, cardWidth, `BRACKET A • ${getRoundName(i, treeA.rounds.length, teamsA.length)}`, false));
+    const offsetB = hA + gapY;
+    treeB.rounds.forEach((r, i) => { r.nodes.forEach(n => n.yCenter += offsetB); drawRoundColumn(stage, svg, r, i, (maxRounds - treeB.rounds.length + i) * colWidth, colWidth, cardWidth, `BRACKET B • ${getRoundName(i, treeB.rounds.length, teamsB.length)}`, false); });
+
+    const finA = treeA.champion.sourceNode, finB = treeB.champion.sourceNode, gfCenterY = (finA.yAnchor + finB.yAnchor) / 2, midX = gfColX - 38;
+    drawElbow(svg, finA.xExit, finA.yAnchor, midX, gfCenterY, gfColX, Boolean(finA.winner));
+    drawElbow(svg, finB.xExit, finB.yAnchor, midX, gfCenterY, gfColX, Boolean(finB.winner));
+    const pill = document.createElement("div"); pill.className = "bo-pill"; pill.style.left = `${midX}px`; pill.style.top = `${gfCenterY}px`; pill.textContent = gfBo; stage.appendChild(pill);
+    drawGrandFinalBox(stage, gfColX, gfCenterY - 34, { id: gfId, matchNum: "FINAL", bo: gfBo, t1: champA, t2: champB, s1: gfRes.s1, s2: gfRes.s2, winner: gfWinner });
+    drawStraight(svg, gfColX + cardWidth, gfCenterY, champColX, Boolean(gfWinner));
+    drawChampionCard(stage, champColX, gfCenterY, "CHAMPION", gfWinner || "MENUNGGU FINAL");
+    splitFocusZones = { A: { cx: (maxRounds * colWidth) / 2, cy: hA / 2, w: maxRounds * colWidth + 40, h: hA + 20 }, B: { cx: (maxRounds * colWidth) / 2, cy: offsetB + hB / 2, w: maxRounds * colWidth + 40, h: hB + 20 }, GF: { cx: gfColX + cardWidth, cy: gfCenterY, w: 480, h: 260 } };
+  }
+}
+
 function renderBracket() {
   const state = loadState();
   const isSplit = state.bracketMode === "split";
@@ -274,16 +413,8 @@ function renderBracket() {
   let endBadgeTitle = "CHAMPION";
 
   if (isSplit) {
-    const teamsA = state.teams || [];
-    const teamsB = state.teamsB || [];
-    const treeA = buildTreeStructure(teamsA, state.roundFormats, state.results, "A_");
-    const treeB = buildTreeStructure(teamsB, state.roundFormats, state.results, "B_");
-    const champA = treeA.champion && treeA.champion.sourceNode && treeA.champion.sourceNode.winner ? treeA.champion.sourceNode.winner : "JUARA BRACKET A";
-    const champB = treeB.champion && treeB.champion.sourceNode && treeB.champion.sourceNode.winner ? treeB.champion.sourceNode.winner : "JUARA BRACKET B";
-
-    if (currentBracketTab === "A") { activeTeams = teamsA; idPrefix = "A_"; endBadgeTitle = "FINALIS BRACKET A"; }
-    else if (currentBracketTab === "B") { activeTeams = teamsB; idPrefix = "B_"; endBadgeTitle = "FINALIS BRACKET B"; }
-    else { activeTeams = [champA, champB]; idPrefix = "GF_"; endBadgeTitle = "CHAMPION"; }
+    renderUnifiedSplitBracket(state, stage, navBar);
+    return;
   }
 
   const { rounds, champion } = buildTreeStructure(
@@ -505,7 +636,7 @@ document.getElementById("btnExportPng").onclick = async () => {
 
 function renderAll() {
   renderBracket();
-  if (!isManualZoom) focusRound(activeRoundFocus, false);
+  if (!isManualZoom) { if (loadState().bracketMode === "split") focusSplitZone(activeRoundFocus, false); else focusRound(activeRoundFocus, false); }
   if (isAdminMode) renderAdminDrawer();
 }
 
@@ -522,6 +653,11 @@ function renderAdminDrawer() {
   document.getElementById("btnModeSplit").className = "btn-full " + (isSp ? "gold" : "dark-btn");
   const daySw = document.getElementById("adminDaySwitch");
   if (daySw) { daySw.classList.toggle("hidden", !isSp); daySw.style.display = isSp ? "grid" : "none"; }
+  const laySw = document.getElementById("adminLayoutSwitch");
+  if (laySw) { laySw.classList.toggle("hidden", !isSp); laySw.style.display = isSp ? "grid" : "none"; }
+  const isMir = (st.splitLayout || "stack") === "mirror";
+  document.getElementById("btnLayoutStack").className = "btn-full " + (!isMir ? "gold" : "dark-btn");
+  document.getElementById("btnLayoutMirror").className = "btn-full " + (isMir ? "gold" : "dark-btn");
   document.getElementById("btnEditA").className = "btn-full " + (adminTarget === "A" ? "gold" : "dark-btn");
   document.getElementById("btnEditB").className = "btn-full " + (adminTarget === "B" ? "gold" : "dark-btn");
 
@@ -831,6 +967,6 @@ const btnForceRefresh = document.getElementById("btnForceRefresh");
 if (btnForceRefresh) btnForceRefresh.onclick = () => { const u = new URL(window.location.href); u.searchParams.set("v", Date.now()); window.location.replace(u.toString()); };
 
 if (isAdminMode && sessionStorage.getItem("mlbb_admin_unlocked") === "1") { const po = document.getElementById("pinOverlay"); if (po) po.classList.add("hidden"); }
-window.addEventListener("resize", () => { if (!isManualZoom) focusRound(activeRoundFocus, false); });
+window.addEventListener("resize", () => { if (!isManualZoom) { if (loadState().bracketMode === "split") focusSplitZone(activeRoundFocus, false); else focusRound(activeRoundFocus, false); } });
 renderAll();
 setTimeout(() => focusRound("ALL", false), 150);
