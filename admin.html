@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+  <title>Admin Panel • MLBB Bracket</title>
+  <link id="dynCss" rel="stylesheet" href="style.css?v=79" />
+<script>if(localStorage.getItem("mlbb_admin_unlocked")==="1"||sessionStorage.getItem("mlbb_admin_unlocked")==="1"){document.documentElement.classList.add("admin-unlocked");if(sessionStorage.getItem("mlbb_drawer_closed")==="1"){document.documentElement.classList.add("drawer-closed");}}</script>
+</head>
+<body data-mode="admin">
+  <div class="pin-overlay" id="pinOverlay">
+    <div class="pin-box">
+      <div class="pin-kicker">PANITIA ACCESS</div>
+      <h2>MASUKKAN PIN ADMIN</h2>
+      <p id="pinHint">Masukkan 4 digit passcode panitia</p>
+      <div class="pin-dots" id="pinDots"><span></span><span></span><span></span><span></span></div>
+      <div class="pin-pad">
+        <button class="num-btn" onclick="window.pressPin && window.pressPin('1')">1</button>
+        <button class="num-btn" onclick="window.pressPin && window.pressPin('2')">2</button>
+        <button class="num-btn" onclick="window.pressPin && window.pressPin('3')">3</button>
+        <button class="num-btn" onclick="window.pressPin && window.pressPin('4')">4</button>
+        <button class="num-btn" onclick="window.pressPin && window.pressPin('5')">5</button>
+        <button class="num-btn" onclick="window.pressPin && window.pressPin('6')">6</button>
+        <button class="num-btn" onclick="window.pressPin && window.pressPin('7')">7</button>
+        <button class="num-btn" onclick="window.pressPin && window.pressPin('8')">8</button>
+        <button class="num-btn" onclick="window.pressPin && window.pressPin('9')">9</button>
+        <button class="num-btn act" onclick="window.clearPin && window.clearPin()">C</button>
+        <button class="num-btn" onclick="window.pressPin && window.pressPin('0')">0</button>
+        <button class="num-btn act" onclick="window.delPin && window.delPin()">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stage-frame" id="bracketCanvas">
+    <div class="fixed-top-header">
+      <div class="header-row-top">
+        <span class="badge-live">● LIVE BRACKET</span>
+        <span class="sub-inline" id="tourneySub">MLBB TOURNAMENT • ALL MATCH BO3</span>
+      </div>
+      <div class="canvas-kicker">OFFICIAL TOURNAMENT BRACKET</div>
+      <div class="canvas-title" id="canvasTitle">KNOCKOUT</div>
+      <div class="nav-bar-wrap">
+        <div class="round-nav hidden" id="bracketTabs">
+          <button class="btab active" data-tab="A" onclick="window.switchBracketTab && window.switchBracketTab('A')">BRACKET A</button>
+          <button class="btab" data-tab="B" onclick="window.switchBracketTab && window.switchBracketTab('B')">BRACKET B</button>
+          <button class="btab" data-tab="FINAL" onclick="window.switchBracketTab && window.switchBracketTab('FINAL')">🏆 GRAND FINAL</button>
+        </div>
+        <div class="round-nav" id="roundNavBar"></div>
+      </div>
+    </div>
+
+    <main class="arena-viewport" id="viewport">
+      <div class="tree-stage" id="treeStage"></div>
+    </main>
+
+    <div class="fixed-bottom-footer">
+      <div class="canvas-footer" id="canvasFooter">POWERED BY MLBB BRACKET SYSTEM</div>
+    </div>
+  </div>
+
+  <button id="btnOpenDrawer" class="fab-admin">⚙️ Admin</button>
+
+  <div class="modal-backdrop" id="drawerBackdrop">
+    <div class="drawer-panel">
+      <div class="drawer-head"><h3>⚙️ KOTAK PENGATURAN ADMIN</h3><button id="btnCloseDrawer" class="close-btn">✕</button></div>
+      <div class="drawer-body">
+        <div class="sec-card">
+          <label class="sec-label">Tampilan Layar & Zoom (<span id="zoomLabel">100%</span>)</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
+                        <button type="button" id="btnPortrait" class="btn-full gold" onclick="window.setScreenMode && window.setScreenMode('portrait')">📱 Potret</button>
+            <button type="button" id="btnLandscape" class="btn-full dark-btn" onclick="window.setScreenMode && window.setScreenMode('landscape-slim')">🔄 Lanskap Tipis</button>
+            <button type="button" id="btnLandscapeFull" class="btn-full dark-btn" onclick="window.setScreenMode && window.setScreenMode('landscape-full')">⛶ Lanskap Full</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
+            <button id="btnZoomOut" class="btn-full dark-btn">➖ Zoom</button>
+            <button id="btnZoomReset" class="btn-full dark-btn">Semua Babak</button>
+            <button id="btnZoomIn" class="btn-full dark-btn">➕ Zoom</button>
+          </div>
+          <button id="btnExportPng" class="btn-full gold">📸 Simpan Gambar Bagan (PNG)</button>
+          <button id="btnForceRefresh" class="btn-full dark-btn" style="margin-top:8px;">🔄 Refresh / Update Sistem</button>
+        </div>
+
+        <div class="sec-card">
+          <label class="sec-label">Judul, Subjudul & Powered By</label>
+          <input type="text" id="inpTitle" class="field-inp" placeholder="Judul Utama" />
+          <input type="text" id="inpSub" class="field-inp" placeholder="Subjudul" />
+          <input type="text" id="inpPowered" class="field-inp" placeholder="Teks Powered By" />
+          <button id="btnSaveInfo" class="btn-full gold">Simpan Judul</button>
+        </div>
+
+        <div class="sec-card"><label class="sec-label">Mode Skema Turnamen</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button type="button" id="btnModeSingle" class="btn-full gold" onclick="window.setBracketMode && window.setBracketMode('single')">1 Bracket Full</button><button type="button" id="btnModeSplit" class="btn-full dark-btn" onclick="window.setBracketMode && window.setBracketMode('split')">2 Bracket (A & B)</button></div><div id="adminLayoutSwitch" class="hidden" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(212,180,117,0.2);">
+            <button type="button" id="btnLayoutStack" class="btn-full gold" onclick="window.setSplitLayout && window.setSplitLayout('stack')">⬆️⬇️ Atas–Bawah</button>
+            <button type="button" id="btnLayoutMirror" class="btn-full dark-btn" onclick="window.setSplitLayout && window.setSplitLayout('mirror')">⬅️➡️ Hadap-Hadapan</button>
+          </div>
+          <div id="adminDaySwitch" class="hidden" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;"><button type="button" id="btnEditA" class="btn-full gold" onclick="window.setAdminTarget && window.setAdminTarget('A')">📅 Kelola Bracket A</button><button type="button" id="btnEditB" class="btn-full dark-btn" onclick="window.setAdminTarget && window.setAdminTarget('B')">📅 Kelola Bracket B</button></div></div>
+
+        <div class="sec-card">
+          <div class="sec-row"><label class="sec-label"><span id="lblRegTitle">1. Tim Terdaftar</span> (<span id="teamCount">0</span> Tim)</label></div>
+          <div class="add-row"><input type="text" id="inpNewTeam" class="field-inp" placeholder="Ketik nama tim baru..." /><button id="btnAddTeam" class="btn-add">+ Simpan</button></div>
+          <div id="teamListAdmin" class="team-list-admin"></div>
+        </div>
+
+        <div class="sec-card">
+          <div class="sec-row"><label class="sec-label"><span id="lblSlotTitle">2. Isi Slot Bracket</span></label>
+            <div style="display:flex;gap:4px;">
+              <button id="btnOpenWheel" class="mini-btn gold">🎡 Roda</button>
+              <button id="btnAutoShuffle" class="mini-btn dark-btn" style="border:1px solid #d4b475;">🎲 Acak</button>
+              <button id="btnClearSlots" class="mini-btn danger-mini">Reset</button>
+            </div>
+          </div>
+          <p class="mini-hint">Putar Roda, Acak Otomatis, atau pilih manual:</p>
+          <div id="slotAssignList" class="team-list-admin"></div>
+        </div>
+
+        <div class="sec-card"><label class="sec-label">📜 Rules & Peraturan Turnamen (Tampil di Publik)</label><textarea id="inpRules" class="field-inp" rows="6" style="font-size:11px;line-height:1.4;resize:vertical;"></textarea><button type="button" id="btnSaveRules" class="btn-full gold">Simpan Rules</button></div>
+        <div class="sec-card"><div class="sec-row"><label class="sec-label">Perebutan Juara 3 (Bronze Match)</label><button type="button" id="btnToggle3rd" class="mini-btn dark-btn" onclick="window.toggleThirdPlace && window.toggleThirdPlace()">NONAKTIF</button></div><div id="roundBoList" class="round-bo-list"></div></div>
+
+        <div class="sec-card">
+          <label class="sec-label">Keamanan & Reset</label>
+          <div class="add-row"><input type="password" inputmode="numeric" maxlength="4" id="inpNewPin" class="field-inp" placeholder="PIN Baru (4 digit)" /><button id="btnSavePin" class="btn-add">Ubah PIN</button></div>
+          <button id="btnResetScores" class="btn-full danger" style="margin-top:8px;">Reset Semua Skor Match</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="scoreModal">
+    <div class="score-dialog">
+      <div class="drawer-head"><h3 id="scoreModalTitle">INPUT SKOR</h3><button id="btnCloseScore" class="close-btn">✕</button></div>
+      <div class="score-teams" id="scoreTeamsLabel">TIM A vs TIM B</div>
+      <div class="score-grid" id="scoreButtons"></div>
+      <button id="btnClearMatchScore" class="btn-full danger" style="margin-top:10px;">Kosongkan Skor Match Ini</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="shuffleOverlay">
+    <div class="pin-box" style="max-width:330px;">
+      <div class="pin-kicker">UNDIAN RESMI BRACKET</div>
+      <h2 style="margin-bottom:8px;">MENGACAK TIM...</h2>
+      <div id="shuffleSpinnerText" style="background:#081417;border:1.5px solid #e5c687;border-radius:8px;padding:14px;font-size:16px;font-weight:900;color:#f3e5ab;margin-bottom:10px;">⏳ MEMUAT...</div>
+      <p id="shuffleProgressText" style="margin:0;">Menyiapkan urutan slot dari atas ke bawah</p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="wheelModal">
+    <div class="pin-box" style="max-width:345px;padding:16px 14px;">
+      <div class="drawer-head" style="padding:0 0 8px 0;margin-bottom:8px;"><h3>🎡 RODA UNDIAN BRACKET</h3><button id="btnCloseWheel" class="close-btn">✕</button></div>
+      <p id="wheelTargetLabel" style="font-size:12px;color:#f3e5ab;font-weight:800;margin-bottom:10px;">Memperebutkan: SLOT #1</p>
+      <div class="wheel-stage"><div class="wheel-pointer">▼</div><canvas id="wheelCanvas" width="250" height="250"></canvas></div>
+      <div id="wheelWinnerBox" style="margin:10px 0;font-size:13px;font-weight:900;color:#4ade80;min-height:18px;"></div>
+      <button id="btnSpinWheel" class="btn-full gold" style="font-size:12px;padding:10px;">🎯 PUTAR RODA SEKARANG</button>
+    </div>
+  </div>
+
+  <script>
+    (async function(){
+      let v = Date.now();
+      try { const r = await fetch("version.json?t=" + v, { cache: "no-store" }); const d = await r.json(); if (d && d.version) v = d.version; } catch(e){}
+      const cssEl = document.getElementById("dynCss"); if (!cssEl.href.endsWith("style.css?v=" + v)) cssEl.href = "style.css?v=" + v;
+      const s = document.createElement("script"); s.type = "module"; s.src = "app.js?v=" + v; document.body.appendChild(s);
+    })();
+  </script>
+</body>
+</html>
