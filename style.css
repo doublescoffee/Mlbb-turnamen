@@ -241,3 +241,13 @@ body:not(.forced-landscape):not(.landscape-full-mode) .fixed-bottom-footer {
 body.forced-landscape .sponsor-logos img,
 body.landscape-full-mode .sponsor-logos img { height: 18px; max-width: 65px; }
 body.landscape-full-mode .sponsor-strip { display: flex !important; padding: 2px 6px; }
+
+.sponsor-strip {
+  max-width: 88vw !important;
+  overflow-x: auto !important;
+  pointer-events: auto !important;
+}
+body.forced-landscape .sponsor-strip,
+body.landscape-full-mode .sponsor-strip {
+  max-width: 65vw !important;
+}
