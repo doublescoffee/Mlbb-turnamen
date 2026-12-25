@@ -16,7 +16,7 @@ let hasRemoteData = false;
 const SVG_NS = "http://" + "www.w3.org/2000/svg";
 const STORAGE_KEY = "mlbb_bracket_clean_v1";
 const PIN_KEY = "mlbb_bracket_pin_v1";
-const APP_VERSION = "59";
+const APP_VERSION = "93";
 
 const DEFAULT_STATE = {
   title: "KNOCKOUT",
@@ -1342,3 +1342,129 @@ if (!isAdminMode) {
   if (pm === "teams" && window.openPubTeams) window.openPubTeams();
   if (pm === "rules" && window.openPubRules) window.openPubRules();
 }
+
+
+// === PELACAK PENGUNJUNG LIVE & INFO PERANGKAT STANDAR (MAKS. 100 TERBARU, TANPA IZIN) ===
+function getDeviceSummary() {
+  const ua = navigator.userAgent || "";
+  let os = "Perangkat";
+  if (/Android/i.test(ua)) {
+    const m = ua.match(/Android\s([\d\.]+)/i);
+    os = "Android" + (m ? " " + m[1] : "");
+  } else if (/iPhone|iPad/i.test(ua)) os = "iOS";
+  else if (/Windows/i.test(ua)) os = "Windows PC";
+  else if (/Mac/i.test(ua)) os = "Mac";
+
+  let br = "Browser";
+  if (/wv\)/i.test(ua)) br = "APK WebView";
+  else if (/Edg/i.test(ua)) br = "Edge";
+  else if (/Chrome/i.test(ua)) br = "Chrome";
+  else if (/Safari/i.test(ua)) br = "Safari";
+  else if (/Firefox/i.test(ua)) br = "Firefox";
+
+  return `${os} • ${br} (${window.screen.width}x${window.screen.height})`;
+}
+
+async function initVisitorTracker() {
+  let vid = localStorage.getItem("mlbb_vis_id");
+  if (!vid) {
+    vid = "v_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    localStorage.setItem("mlbb_vis_id", vid);
+  }
+
+  const onlineRef = ref(fbDb, `mlbb_tournament/online/${vid}`);
+  const connRef = ref(fbDb, ".info/connected");
+  onValue(connRef, (snap) => {
+    if (snap.val() === true) {
+      onDisconnect(onlineRef).remove().catch(() => {});
+      set(onlineRef, { mode: isAdminMode ? "Admin" : "Publik", at: Date.now() }).catch(() => {});
+    }
+  });
+
+  let ip = "Tidak terdeteksi", isp = "-", city = "-";
+  try {
+    const res = await fetch("https://ipwho.is");
+    const d = await res.json();
+    if (d && d.ip) {
+      ip = d.ip;
+      isp = (d.connection && d.connection.isp) || d.org || "-";
+      city = d.city || "-";
+    }
+  } catch (e) {
+    try {
+      const r2 = await fetch("https://ipify.org");
+      const d2 = await r2.json();
+      if (d2 && d2.ip) ip = d2.ip;
+    } catch (e2) {}
+  }
+
+  const nowStr = new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+  const visItemRef = ref(fbDb, `mlbb_tournament/visitors/${vid}`);
+  await set(visItemRef, {
+    id: vid,
+    ip,
+    isp,
+    city,
+    device: getDeviceSummary(),
+    page: isAdminMode ? "Admin" : "Publik",
+    timeText: nowStr,
+    ts: Date.now()
+  }).catch(() => {});
+
+  // Batasi otomatis maksimal 100 data terbaru (data ke-101 ke atas langsung terhapus)
+  try {
+    const allSnap = await get(ref(fbDb, "mlbb_tournament/visitors"));
+    const allVal = allSnap.val();
+    if (allVal && typeof allVal === "object") {
+      const entries = Object.values(allVal).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      if (entries.length > 100) {
+        const toDelete = entries.slice(100);
+        for (const oldItem of toDelete) {
+          if (oldItem && oldItem.id) remove(ref(fbDb, `mlbb_tournament/visitors/${oldItem.id}`)).catch(() => {});
+        }
+      }
+    }
+  } catch (e) {}
+
+  if (isAdminMode) {
+    let onlineMap = {};
+    let visitorList = [];
+    const renderVisUI = () => {
+      const elOn = document.getElementById("visOnlineCount");
+      const elTot = document.getElementById("visTotalCount");
+      const elBox = document.getElementById("visitorLogList");
+      if (elOn) elOn.textContent = Object.keys(onlineMap).length;
+      if (elTot) elTot.textContent = visitorList.length;
+      if (!elBox) return;
+      if (!visitorList.length) {
+        elBox.innerHTML = `<div style="font-size:11px;color:#8b999e;padding:6px 0;">Belum ada riwayat pengunjung.</div>`;
+        return;
+      }
+      elBox.innerHTML = visitorList.map((v, i) => {
+        const isOn = Boolean(onlineMap[v.id]);
+        const dot = isOn ? '<span style="color:#4ade80;">● ONLINE</span>' : '<span style="color:#8b999e;">○ Offline</span>';
+        return `<div class="team-item-row" style="flex-direction:column;align-items:flex-start;gap:2px;padding:7px 8px;">
+          <div style="width:100%;display:flex;justify-content:space-between;font-size:11px;font-weight:800;">
+            <span style="color:#f3e5ab;">#${i + 1} • ${v.ip}</span>
+            <span>${dot} • ${v.page || "Publik"}</span>
+          </div>
+          <div style="font-size:10px;color:#cfd8dc;">📱 ${v.device}</div>
+          <div style="font-size:9px;color:#8b999e;">🌐 ${v.isp} (${v.city}) • 🕒 ${v.timeText || ""}</div>
+        </div>`;
+      }).join("");
+    };
+
+    onValue(ref(fbDb, "mlbb_tournament/online"), (s) => { onlineMap = s.val() || {}; renderVisUI(); });
+    onValue(ref(fbDb, "mlbb_tournament/visitors"), (s) => {
+      const raw = s.val() || {};
+      visitorList = Object.values(raw).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 100);
+      renderVisUI();
+    });
+
+    const btnClr = document.getElementById("btnClearVisitors");
+    if (btnClr) btnClr.onclick = () => {
+      if (confirm("Hapus semua riwayat pengunjung?")) remove(ref(fbDb, "mlbb_tournament/visitors")).catch(() => {});
+    };
+  }
+}
+initVisitorTracker();
