@@ -1165,6 +1165,17 @@ document.getElementById("btnCloseDrawer").onclick = () => { sessionStorage.setIt
 
 if (isAdminMode) {
   document.getElementById("btnCloseScore").onclick = () => document.getElementById("scoreModal").classList.add("hidden");
+
+  const btnSpSave = document.getElementById("btnSaveSponsor");
+  if (btnSpSave) btnSpSave.onclick = () => {
+    const s = loadState();
+    const sel = document.getElementById("selSponsorLabel");
+    if (sel) s.sponsorLabel = sel.value;
+    saveState(s);
+    btnSpSave.textContent = "✅ Sponsor Tersimpan!";
+    setTimeout(() => btnSpSave.textContent = "Simpan Sponsor", 1200);
+  };
+
   const btnSR = document.getElementById("btnSaveRules");
   if (btnSR) btnSR.onclick = () => {
     const st = loadState();

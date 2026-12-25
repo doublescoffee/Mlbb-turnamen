@@ -7,7 +7,7 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>Admin Panel • MLBB Bracket</title>
-  <link id="dynCss" rel="stylesheet" href="style.css?v=84" />
+  <link id="dynCss" rel="stylesheet" href="style.css?v=85" />
 <script>if(sessionStorage.getItem("mlbb_admin_unlocked")==="1"){document.documentElement.classList.add("admin-unlocked");if(sessionStorage.getItem("mlbb_drawer_closed")==="1"){document.documentElement.classList.add("drawer-closed");}}</script>
 </head>
 <body data-mode="admin">
@@ -129,6 +129,7 @@
           </select>
           <input type="file" id="inpSponsorFile" accept="image/*" class="field-inp" style="font-size:11px;padding:6px;" />
           <div id="sponsorAdminList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+          <button type="button" id="btnSaveSponsor" class="btn-full gold" style="margin-top:8px;">Simpan Sponsor</button>
         </div>
 
         <div class="sec-card"><label class="sec-label">📜 Rules & Peraturan Turnamen (Tampil di Publik)</label><textarea id="inpRules" class="field-inp" rows="6" style="font-size:11px;line-height:1.4;resize:vertical;"></textarea><button type="button" id="btnSaveRules" class="btn-full gold">Simpan Rules</button></div>
