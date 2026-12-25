@@ -7,7 +7,7 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>Admin Panel • MLBB Bracket</title>
-  <link id="dynCss" rel="stylesheet" href="style.css?v=82" />
+  <link id="dynCss" rel="stylesheet" href="style.css?v=83" />
 <script>if(sessionStorage.getItem("mlbb_admin_unlocked")==="1"){document.documentElement.classList.add("admin-unlocked");if(sessionStorage.getItem("mlbb_drawer_closed")==="1"){document.documentElement.classList.add("drawer-closed");}}</script>
 </head>
 <body data-mode="admin">
@@ -56,7 +56,7 @@
       <div class="tree-stage" id="treeStage"></div>
     </main>
 
-    <div class="fixed-bottom-footer">
+    <div class="fixed-bottom-footer" style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">
       <div class="canvas-footer" id="canvasFooter">POWERED BY MLBB BRACKET SYSTEM</div>
     </div>
   </div>
@@ -100,6 +100,11 @@
         <div class="sec-card">
           <div class="sec-row"><label class="sec-label"><span id="lblRegTitle">1. Tim Terdaftar</span> (<span id="teamCount">0</span> Tim)</label></div>
           <div class="add-row"><input type="text" id="inpNewTeam" class="field-inp" placeholder="Ketik nama tim baru..." /><button id="btnAddTeam" class="btn-add">+ Simpan</button></div>
+          <details style="margin-top:7px;">
+            <summary style="font-size:11px;color:#f3e5ab;font-weight:700;cursor:pointer;">📋 Tempel Massal Daftar Tim (dari WhatsApp)</summary>
+            <textarea id="inpBulkTeams" class="field-inp" rows="4" style="margin-top:6px;font-size:11px;" placeholder="Tempel daftar tim di sini (1 baris = 1 tim):&#10;1. ONIC ESPORTS&#10;2. RRQ HOSHI"></textarea>
+            <button type="button" id="btnAddBulkTeams" class="btn-full gold">➕ Masukkan Semua Tim</button>
+          </details>
           <div id="teamListAdmin" class="team-list-admin"></div>
         </div>
 
@@ -113,6 +118,17 @@
           </div>
           <p class="mini-hint">Putar Roda, Acak Otomatis, atau pilih manual:</p>
           <div id="slotAssignList" class="team-list-admin"></div>
+        </div>
+
+        <div class="sec-card">
+          <label class="sec-label">🤝 Logo Sponsor / Presented By</label>
+          <select id="selSponsorLabel" class="field-inp" style="margin-bottom:6px;">
+            <option value="PRESENTED BY">PRESENTED BY</option>
+            <option value="SPONSORED BY">SPONSORED BY</option>
+            <option value="SUPPORTED BY">SUPPORTED BY</option>
+          </select>
+          <input type="file" id="inpSponsorFile" accept="image/*" class="field-inp" style="font-size:11px;padding:6px;" />
+          <div id="sponsorAdminList" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
         </div>
 
         <div class="sec-card"><label class="sec-label">📜 Rules & Peraturan Turnamen (Tampil di Publik)</label><textarea id="inpRules" class="field-inp" rows="6" style="font-size:11px;line-height:1.4;resize:vertical;"></textarea><button type="button" id="btnSaveRules" class="btn-full gold">Simpan Rules</button></div>

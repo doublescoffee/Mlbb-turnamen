@@ -22,6 +22,8 @@ const DEFAULT_STATE = {
   title: "KNOCKOUT",
   subtitle: "MLBB TOURNAMENT • ALL MATCH BO3",
   poweredBy: "POWERED BY DOUBLE'S COFFEE TOURNAMENT",
+  sponsorLabel: "PRESENTED BY",
+  sponsorLogos: [],
   rulesText: "*RULES & PERATURAN TURNAMEN MLBB*\n*DOUBLE' S COFFEE TOURNAMENT* ☕🔥\n\n*1. SYARAT & KOMPOSISI TIM*\n• 1 tim terdiri dari 5 pemain inti (wajib) dan maks. 1 pemain cadangan (opsional).\n• Wajib menggunakan akun (ID & Nickname) sesuai yang didaftarkan.\n• Dilarang menggunakan nama tim/nickname berbau SARA, kata kasar, atau pornografi.\n• Wajib bermain menggunakan Smartphone (HP). Dilarang menggunakan Tablet/iPad atau Emulator.\n• Dilarang menggunakan pemain joki/tidak terdaftar.\n\n*2. SISTEM & FORMAT PERTANDINGAN*\n• Mode: Custom – Draft Pick (5v5)\n• All Tier Rank & All Skin ON\n• Babak Penyisihan: Single Elimination (BO1)\n• Semifinal: Best of 3 (BO3)\n• Grand Final: Best of 3 (BO3) / Best of 5 (BO5)\n\n*3. PERATURAN TEKNIS & IN-GAME*\n• Koneksi internet, charger, headset, dan perlengkapan pribadi menjadi tanggung jawab masing-masing pemain.\n• Dilarang melakukan Chat All / Radio All yang bersifat provokatif, mengejek, atau menghina lawan.\n• Taunting menggunakan Recall / Emote diperbolehkan selama masih dalam batas wajar.\n• Pause Game:\n  - Babak Penyisihan: *3x pause*\n  - Semifinal & Final: Maks. 5x pause per tim (maks. 2 menit) jika ada kendala teknis, dengan konfirmasi wasit/panitia.\n\n*4. KETERLAMBATAN & SANKSI*\n• Setiap tim wajib hadir dan standby di lokasi/room 15-20 menit sebelum jadwal match.\n• Toleransi keterlambatan maksimal *15-20 menit* dari jadwal. Lebih dari itu, tim dinyatakan kalah *WO (Walk Out)*.\n• Segala bentuk kecurangan (cheat, map hack, script ilegal, atau sengaja memanfaatkan bug) akan langsung dikenakan sanksi *DISKUALIFIKASI*.\n• Keputusan wasit dan panitia bersifat mutlak serta tidak dapat diganggu gugat.\n\nRekomendasi provider : Telkom & M3\n\nJadwal technical meeting sabtu, 26 Desember 2026. Jam 15.00 wib harus sudah di tempat\n\nSelamat bertanding dan junjung tinggi sportivitas! 🏆☕\n*Salam Hangat, Panitia Double' S Coffee Tournament*",
   bracketMode: "single",
   isFinalBracket: false,
@@ -44,6 +46,7 @@ function normalizeState(st) {
   if (st.slotsB.length > st.registeredTeamsB.length) st.slotsB = st.slotsB.slice(0, st.registeredTeamsB.length);
   st.teamsB = st.slotsB.map((name, i) => (name && name.trim()) ? name.trim() : `TIM ${i + 1}`);
   if (!st.roundFormats) st.roundFormats = {};
+  if (!Array.isArray(st.sponsorLogos)) st.sponsorLogos = Object.values(st.sponsorLogos || {});
   if (!st.results) st.results = {};
   return st;
 }
@@ -775,8 +778,25 @@ window.openPubRules = () => {
   sessionStorage.setItem("mlbb_pub_modal", "rules"); document.getElementById("pubRulesModal").classList.remove("hidden");
 };
 
+
+function renderSponsors(state) {
+  const strip = document.getElementById("sponsorStrip");
+  const lbl = document.getElementById("sponsorLabel");
+  const box = document.getElementById("sponsorLogos");
+  if (!strip || !box) return;
+  const logos = state.sponsorLogos || [];
+  if (!logos.length) {
+    strip.classList.add("hidden");
+    return;
+  }
+  strip.classList.remove("hidden");
+  if (lbl) lbl.textContent = state.sponsorLabel || "PRESENTED BY";
+  box.innerHTML = logos.map(src => `<img src="${src}" alt="Sponsor" />`).join('<span style="width:1px;height:14px;background:rgba(212,180,117,0.35);"></span>');
+}
+
 function renderAll() {
   renderBracket();
+  renderSponsors(loadState());
   const stCnt = loadState();
   const totReg = (stCnt.registeredTeams || []).length + (stCnt.bracketMode === "split" ? (stCnt.registeredTeamsB || []).length : 0);
   const cntEl = document.getElementById("pubTeamCount");
@@ -790,6 +810,25 @@ function renderAdminDrawer() {
   document.getElementById("inpTitle").value = st.title || "";
   document.getElementById("inpSub").value = st.subtitle || "";
   document.getElementById("inpPowered").value = st.poweredBy || "";
+
+  const selSp = document.getElementById("selSponsorLabel");
+  if (selSp) selSp.value = st.sponsorLabel || "PRESENTED BY";
+  const spList = document.getElementById("sponsorAdminList");
+  if (spList) {
+    spList.innerHTML = "";
+    (st.sponsorLogos || []).forEach((src, i) => {
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "position:relative;background:#091619;border:1px solid #2b4248;border-radius:5px;padding:4px;";
+      wrap.innerHTML = `<img src="${src}" style="height:26px;max-width:75px;object-fit:contain;display:block;" />`;
+      const x = document.createElement("button");
+      x.textContent = "✕";
+      x.style.cssText = "position:absolute;top:-5px;right:-5px;background:#ef4444;color:#fff;border:none;border-radius:50%;width:16px;height:16px;font-size:10px;font-weight:900;cursor:pointer;";
+      x.onclick = () => { const n = loadState(); n.sponsorLogos.splice(i, 1); saveState(n); };
+      wrap.appendChild(x);
+      spList.appendChild(wrap);
+    });
+  }
+
   const rInp = document.getElementById("inpRules");
   if (rInp) rInp.value = (st.rulesText && st.rulesText.trim()) ? st.rulesText : DEFAULT_RULES_TEXT;
   document.getElementById("teamCount").textContent = st.registeredTeams.length;
@@ -1123,6 +1162,54 @@ if (isAdminMode) {
   };
   document.getElementById("btnModeSingle").onclick = () => window.setBracketMode("single");
   document.getElementById("btnModeSplit").onclick = () => window.setBracketMode("split");
+
+  const btnBulk = document.getElementById("btnAddBulkTeams");
+  if (btnBulk) btnBulk.onclick = () => {
+    const raw = document.getElementById("inpBulkTeams").value;
+    const lines = raw.split(/\r?\n/).map(l => l.replace(/^[\s\d\.\)\-\•\*]+/, "").trim().toUpperCase()).filter(Boolean);
+    if (!lines.length) return;
+    const st = loadState();
+    const isB = st.bracketMode === "split" && adminTarget === "B";
+    const rArr = isB ? st.registeredTeamsB : st.registeredTeams;
+    const sArr = isB ? st.slotsB : st.slots;
+    let added = 0;
+    lines.forEach(nm => {
+      if (!rArr.includes(nm)) { rArr.push(nm); sArr.push(""); added++; }
+    });
+    if (added > 0) {
+      st.isFinalBracket = false; st.results = {};
+      document.getElementById("inpBulkTeams").value = "";
+      saveState(st);
+      alert(`✅ ${added} tim berhasil ditambahkan!`);
+    }
+  };
+  const selSpL = document.getElementById("selSponsorLabel");
+  if (selSpL) selSpL.onchange = () => { const s = loadState(); s.sponsorLabel = selSpL.value; saveState(s); };
+  const inpSpF = document.getElementById("inpSponsorFile");
+  if (inpSpF) inpSpF.onchange = (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const cvs = document.createElement("canvas");
+        const maxH = 64;
+        const scale = Math.min(1, maxH / img.height);
+        cvs.width = Math.round(img.width * scale);
+        cvs.height = Math.round(img.height * scale);
+        cvs.getContext("2d").drawImage(img, 0, 0, cvs.width, cvs.height);
+        const dataUrl = cvs.toDataURL("image/png");
+        const s = loadState();
+        s.sponsorLogos.push(dataUrl);
+        saveState(s);
+        inpSpF.value = "";
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
   document.getElementById("btnAddTeam").onclick = () => {
     const inp = document.getElementById("inpNewTeam");
     const name = inp.value.trim().toUpperCase();
