@@ -711,6 +711,59 @@ viewportEl.addEventListener("touchmove", (e) => {
 
 viewportEl.addEventListener("touchend", (e) => { if (e.touches.length < 2) pinchStartDist = 0; if (e.touches.length === 0) isDraggingPan = false; });
 
+let isMouseDragging = false, mouseStartX = 0, mouseStartY = 0, mousePanX = 0, mousePanY = 0;
+
+viewportEl.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  treeEl.classList.remove("smooth-cam");
+  isManualZoom = true;
+  const rect = viewportEl.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const prevZoom = zoomLevel;
+  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  const nextZoom = +Math.max(minFitZoom, Math.min(2.6, prevZoom * factor)).toFixed(3);
+  panX = Math.round(mx - ((mx - panX) / prevZoom) * nextZoom);
+  panY = Math.round(my - ((my - panY) / prevZoom) * nextZoom);
+  zoomLevel = nextZoom;
+  updateTransform();
+}, { passive: false });
+
+viewportEl.addEventListener("mousedown", (e) => {
+  if (e.button !== 0 || e.target.closest(".match-box.clickable")) return;
+  treeEl.classList.remove("smooth-cam");
+  isManualZoom = true;
+  isMouseDragging = true;
+  mouseStartX = e.clientX;
+  mouseStartY = e.clientY;
+  mousePanX = panX;
+  mousePanY = panY;
+  viewportEl.style.cursor = "grabbing";
+});
+
+window.addEventListener("mousemove", (e) => {
+  if (!isMouseDragging) return;
+  const dx = e.clientX - mouseStartX;
+  const dy = e.clientY - mouseStartY;
+  if (document.body.classList.contains("forced-landscape")) {
+    panX = mousePanX + dy;
+    panY = mousePanY - dx;
+  } else {
+    panX = mousePanX + dx;
+    panY = mousePanY + dy;
+  }
+  updateTransform();
+});
+
+window.addEventListener("mouseup", () => {
+  if (isMouseDragging) {
+    isMouseDragging = false;
+    viewportEl.style.cursor = "grab";
+  }
+});
+viewportEl.style.cursor = "grab";
+
+
 document.getElementById("btnExportPng").onclick = async () => {
   if (!window.html2canvas) {
     await new Promise((res, rej) => {
