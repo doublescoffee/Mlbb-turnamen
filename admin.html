@@ -7,7 +7,7 @@
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>Admin Panel • MLBB Bracket</title>
-  <link id="dynCss" rel="stylesheet" href="style.css?v=85" />
+  <link id="dynCss" rel="stylesheet" href="style.css?v=86" />
 <script>if(sessionStorage.getItem("mlbb_admin_unlocked")==="1"){document.documentElement.classList.add("admin-unlocked");if(sessionStorage.getItem("mlbb_drawer_closed")==="1"){document.documentElement.classList.add("drawer-closed");}}</script>
 </head>
 <body data-mode="admin">
@@ -58,6 +58,10 @@
 
     <div class="fixed-bottom-footer" style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">
       <div class="canvas-footer" id="canvasFooter">POWERED BY MLBB BRACKET SYSTEM</div>
+      <div class="sponsor-strip hidden" id="sponsorStrip">
+        <span class="sponsor-lbl" id="sponsorLabel">PRESENTED BY</span>
+        <div class="sponsor-logos" id="sponsorLogos"></div>
+      </div>
     </div>
   </div>
 
