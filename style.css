@@ -330,3 +330,44 @@ body.landscape-full-mode .sponsor-strip:not(.hidden) {
   top: 16px !important;
   right: 20vw !important;
 }
+
+/* Rampingkan header atas & footer bawah di SEMUA mode lanskap (rotasi HP alami maupun tombol) */
+@media (orientation: landscape) {
+  body:not(.landscape-full-mode) .fixed-top-header {
+    padding: 4px 12px 3px 12px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+  }
+  body:not(.landscape-full-mode) .header-row-top,
+  body:not(.landscape-full-mode) .canvas-kicker {
+    display: none !important;
+  }
+  body:not(.landscape-full-mode) .canvas-title {
+    font-size: 14px !important;
+    letter-spacing: 1px !important;
+    white-space: nowrap !important;
+  }
+  body:not(.landscape-full-mode) .nav-bar-wrap {
+    margin-top: 0 !important;
+  }
+  body:not(.landscape-full-mode) .rnav-btn {
+    padding: 3px 7px !important;
+    font-size: 9px !important;
+  }
+  body:not(.landscape-full-mode) .fixed-bottom-footer {
+    padding: 2px 12px 4px 12px !important;
+  }
+  body:not(.landscape-full-mode) .canvas-footer {
+    font-size: 7px !important;
+  }
+  body:not(.landscape-full-mode) .sponsor-strip:not(.hidden) {
+    top: 4px !important;
+    right: 12px !important;
+  }
+  body:not(.landscape-full-mode) .sponsor-logos img {
+    height: 18px !important;
+  }
+}
