@@ -314,3 +314,19 @@ body.landscape-full-mode .sponsor-logos img {
   height: 22px !important;
   max-width: 80px !important;
 }
+
+/* Posisikan sponsor tepat di titik merah (agak ke dalam dari kanan & sejajar judul atas) */
+@media (orientation: landscape) {
+  .sponsor-strip:not(.hidden) {
+    top: 16px !important;
+    right: 20vw !important;
+  }
+}
+body.forced-landscape .sponsor-strip:not(.hidden) {
+  top: 12px !important;
+  right: 20vw !important;
+}
+body.landscape-full-mode .sponsor-strip:not(.hidden) {
+  top: 16px !important;
+  right: 20vw !important;
+}
