@@ -268,3 +268,49 @@ body.landscape-full-mode .sponsor-strip {
   bottom: 6px !important;
   max-width: 65vw !important;
 }
+
+/* Aturan tampilan sponsor kanan atas khusus mode Lanskap (Admin & Publik) */
+@media (orientation: portrait) {
+  body:not(.forced-landscape):not(.landscape-full-mode) .sponsor-strip {
+    display: none !important;
+  }
+}
+@media (orientation: landscape) {
+  .sponsor-strip:not(.hidden) {
+    display: flex !important;
+    position: fixed !important;
+    top: 44px !important;
+    right: 14px !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    z-index: 45 !important;
+    max-width: 45vw !important;
+  }
+}
+body.forced-landscape .sponsor-strip:not(.hidden),
+body.landscape-full-mode .sponsor-strip:not(.hidden) {
+  display: flex !important;
+  position: fixed !important;
+  top: 36px !important;
+  right: 12px !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  z-index: 45 !important;
+  max-width: 45vw !important;
+}
+body.landscape-full-mode .sponsor-strip:not(.hidden) {
+  top: 8px !important;
+}
+body.forced-landscape .sponsor-logos img,
+body.landscape-full-mode .sponsor-logos img {
+  height: 22px !important;
+  max-width: 80px !important;
+}
